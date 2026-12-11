@@ -9,10 +9,10 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 http.createServer(async (req, res) => {
   if (req.url.startsWith('/api/')) {
     const chunks = []; for await (const c of req) chunks.push(c);
-    const r = await handler(new Request('http://localhost' + req.url, {
+    const r = await handler(new Request('http://' + (req.headers.host || 'localhost') + req.url, {
       method: req.method, headers: req.headers, body: ['GET', 'HEAD'].includes(req.method) ? undefined : Buffer.concat(chunks),
     }));
-    const h = {}; r.headers.forEach((v, k) => { h[k] = v; });
+    const h = {}; r.headers.forEach((v, k) => { h[k] = v; }); const sc = r.headers.getSetCookie(); if (sc.length) h['set-cookie'] = sc;
     res.writeHead(r.status, h); res.end(Buffer.from(await r.arrayBuffer()));
     return;
   }

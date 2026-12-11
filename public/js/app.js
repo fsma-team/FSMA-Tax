@@ -204,7 +204,7 @@ function pageSearch(){
   var h='<div class="page-head"><div><h1>Search</h1><div class="sub">“'+esc(S.q)+'” · '+res.total+' hồ sơ'+(res.total>res.rows.length?' (hiện '+res.rows.length+' đầu)':'')+'</div></div><button class="btn" id="sBack">← Quay lại</button></div>';
   h+='<div class="wrap"><table class="t2"><tr><th>Year</th><th>Date</th><th>Preparer</th><th>Name</th><th>SSN</th><th class="n">Tiền</th><th>Status</th><th>Note</th></tr>'+
     (res.rows.length?res.rows.map(function(r){return '<tr><td>'+r.year+'</td><td>'+mdy(r.date)+'</td><td>'+(r.tabId?'<a href="#" data-go="'+tk(r.tabId)+'">'+esc(r.preparer)+'</a>':esc(r.preparer))+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.ssn)+'</td><td class="n">'+money(r.amt)+'</td><td>'+esc(r.status||"—")+'</td><td>'+esc(r.note)+'</td></tr>'}).join(""):'<tr><td colspan="8" class="muted">Không thấy hồ sơ nào</td></tr>')+'</table></div>';
-  h+='<div class="muted small" style="margin-top:10px">Gõ đủ 4 số cuối SSN để ra đúng khách, hoặc gõ tên · Tìm trong tất cả tab nhân viên và các năm 2021–2025, ai đăng nhập cũng dùng được.</div>';
+  h+='';
   return h;
 }
 function runSearch(){
@@ -220,7 +220,7 @@ function recClientsTable(){
   var n=S.rcRows.length;
   var h='<div class="wrap"><table class="t2"><tr><th>Year</th><th>Date</th><th>Preparer</th><th>Name</th><th>SSN</th><th class="n">Tiền</th><th>Status</th><th>Note</th></tr>'+(n?S.rcRows.map(function(r){return '<tr><td>'+r.year+'</td><td>'+mdy(r.date)+'</td><td>'+esc(r.preparer)+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.ssn)+'</td><td class="n">'+money(r.amt)+'</td><td>'+esc(r.status||"—")+'</td><td>'+esc(r.note)+'</td></tr>'}).join(""):'<tr><td colspan="8" class="muted">'+(S.rcLoading?'Đang tải…':'Không thấy hồ sơ nào')+'</td></tr>')+'</table></div>';
   if(S.rcTotal>n)h+='<p><button class="btn" id="rcMore">Xem thêm 100 dòng</button></p>';
-  h+='<div class="muted small" style="margin-top:8px">Chỉ giữ 4 số SSN cuối · số điện thoại và số tài khoản trong Note đã được che ***</div>';
+  h+='';
   return h;
 }
 function loadRecClients(ys){
@@ -285,7 +285,7 @@ function summary(){
   }).join("");
   function row(nm,v,t){return '<tr'+(t?' class="tot"':'')+'><td>'+nm+'</td><td class="n cc">'+money(v.cc)+'</td><td class="n zl">'+money(v.zl)+'</td><td class="n wt">'+money(v.wt)+'</td><td class="n rf">'+money(v.rf)+'</td><td class="n tt">'+money(v.all)+'</td><td class="gap"></td><td class="n">'+v.cl+'</td><td class="n">'+v.ef+'</td><td class="n">'+v.ac+'</td><td class="n"><span class="oth">'+v.ot+'</span></td></tr>'}
   return '<table class="sum"><tr><th>Preparer</th><th class="n cc">Cash / Check</th><th class="n zl">Zelle / Venmo</th><th class="n wt">Wait</th><th class="n rf">Refund</th><th class="n tt">Total Income</th><th class="gap"></th><th class="n">Total clients</th><th class="n">EF</th><th class="n">Accepted</th><th class="n">Others</th></tr>'+body+row("Total",tot,true)+'</table>'+
-   '<div class="muted small" style="margin-top:6px">Total Income = Cash / Check + Zelle/Venmo + Wait + Refund · Wait = online chưa Paid · Others = Rejected + Hold + Paper Mailed (bấm số để xem danh sách) · Tip không tính vào Summary</div>';
+   '';
 }
 function othersPanel(){
   if(!S.othersOpen)return "";
@@ -305,8 +305,8 @@ function pageReports(){
   var avg=function(a,b){return b?a/b:0},m2=function(n){return "$"+n.toFixed(2)};
   var mx=Math.max.apply(null,per.map(function(v){return avg(v.inc,v.cl)}).concat([1]));
   var rsub='<div class="sub-tabs"><button class="btn'+(S.repSub!=="staff"?' on':'')+'" data-rsub="office">Office</button><button class="btn'+(S.repSub==="staff"?' on':'')+'" data-rsub="staff">Nhân viên</button></div>';
-  if(S.repSub==="staff")return '<div class="page-head"><div><h1>Reports</h1><div class="sub">Chỉ Admin thấy · mỗi người làm ra bao nhiêu mỗi giờ</div></div></div>'+rsub+pageRepStaff();
-  var h='<div class="page-head"><div><h1>Reports</h1><div class="sub">Chỉ Admin thấy · trung bình mỗi hồ sơ (return)</div></div><div class="small">'+periodCtl()+'</div></div>'+rsub;
+  if(S.repSub==="staff")return '<div class="page-head"><div><h1>Reports</h1></div></div>'+rsub+pageRepStaff();
+  var h='<div class="page-head"><div><h1>Reports</h1></div><div class="small">'+periodCtl()+'</div></div>'+rsub;
   var np=per.filter(function(v){return v.cl>0}).length;
   h+='<div class="statbar" style="margin-bottom:26px"><div class="c"><b>'+T.cl+'</b><span>Total clients</span></div><div class="c"><b>'+money(T.inc)+'</b><span>Total Income</span></div><div class="c"><b>'+m2(avg(T.inc,T.cl))+'</b><span>Average per return (cả office)</span></div><div class="c"><b>'+Math.round(avg(T.cl,np))+'</b><span>Avg clients per preparer</span></div><div class="c"><b>'+money(Math.round(avg(T.inc,np)))+'</b><span>Avg income per preparer</span></div><div class="c"><b>'+m2(avg(T.tip,T.cl))+'</b><span>Average tip per client</span></div></div>';
   h+='<div class="card"><div class="card-head"><h2>Average per return – theo Preparer</h2></div><div class="wrap"><table class="t2"><tr><th>Preparer</th><th class="n">Clients</th><th class="n">Total Income</th><th class="n">Average per return</th><th style="width:30%"></th><th class="n">Tips</th><th class="n">Avg tip / client</th></tr>'+
@@ -314,7 +314,7 @@ function pageReports(){
     '<tr style="font-weight:700"><td>All</td><td class="n">'+T.cl+'</td><td class="n">'+money(T.inc)+'</td><td class="n">'+m2(avg(T.inc,T.cl))+'</td><td></td><td class="n">'+money(T.tip)+'</td><td class="n">'+m2(avg(T.tip,T.cl))+'</td></tr></table></div></div>';
   h+='<div class="card"><div class="card-head"><h2>Average per return – theo tháng</h2></div><div class="wrap"><table class="t2"><tr><th>Month</th><th class="n">Clients</th><th class="n">Total Income</th><th class="n">Average per return</th></tr>'+
     Object.keys(mon).sort().map(function(k){var v=mon[k];return '<tr><td>'+k.slice(5)+'/'+k.slice(0,4)+'</td><td class="n">'+v.cl+'</td><td class="n">'+money(v.inc)+'</td><td class="n"><b>'+m2(avg(v.inc,v.cl))+'</b></td></tr>'}).join("")+'</table></div></div>';
-  h+='<div class="muted small">Average per return = Total Income ÷ Clients · Refund trừ vào Total Income, không tính là client · Tips không nằm trong Total Income.</div>';
+  h+='';
   return h;
 }
 
@@ -344,11 +344,11 @@ function recSumTable(m){
 function ytdLabel(){return ""}
 function pageRecords(){
   var ys=S.recYears.slice().sort(function(a,b){return b-a}),h='';
-  h+='<div class="page-head"><div><h1>Records</h1><div class="sub">Các mùa thuế cũ · chỉ Admin thấy</div></div></div>';
+  h+='<div class="page-head"><div><h1>Records</h1></div></div>';
   h+='<div class="rec-bar"><div><span class="lbl">Năm</span>'+REC_YEARS.map(function(y){return '<button class="btn'+(ys.length===1&&ys[0]===y?' on':'')+'" data-ry="'+y+'">'+y+'</button> '}).join("")+'<button class="btn'+(ys.length>1?' on':'')+'" id="ryAll">Chọn hết</button></div></div>';
   h+='<div class="sub-tabs">'+[["summary","Summary"],["report","Report"],["prep","Preparers"],["clients","Clients"]].map(function(x){return '<button class="btn'+(S.recSub===x[0]?' on':'')+'" data-rs="'+x[0]+'">'+x[1]+'</button>'}).join("")+'<span class="muted small" style="margin-left:10px">'+(ys.length>1?'Tất cả '+ys.slice().sort().join(", "):ys[0]+' · nộp trong '+(ys[0]+1))+'</span></div>';
   h+=S.recSub==="summary"?recSummary(ys):S.recSub==="report"?recReport(ys):S.recSub==="prep"?recPrep(ys):recClients(ys);
-  h+='<div class="muted small" style="margin-top:6px">Năm 2025 = khai thuế năm 2025, nộp trong 2026 (tương tự các năm khác) · Records chỉ có số tổng theo ngày và preparer · Năm nào tab không ghi Status thì EF, Accepted, Others hiện –.</div>';
+  h+='';
   return h;
 }
 function recSummary(ys){
@@ -385,14 +385,14 @@ function recReport(ys){
   var months=[];for(var i=1;i<=13;i++){if(asc.some(function(y){return mm[y][i]}))months.push(i)}
   h+='<div class="card"><div class="card-head"><h2>Theo tháng nộp</h2></div><div class="wrap"><table class="t2 mx"><tr><th>Tháng</th>'+(multi?asc.map(function(y){return '<th class="n">'+y+'<small>income · clients · avg</small></th>'}).join(""):'<th class="n">Clients</th><th class="n">Total Income</th><th class="n">Average per return</th><th class="n">Tips</th>')+'</tr>'+
     months.map(function(i){return '<tr><td>'+MON[i-1]+'</td>'+(multi?asc.map(function(y){var a=mm[y][i];return '<td class="n">'+(a?money(inc(a))+'<small>'+a[0]+' · '+m2(avgOf(a))+'</small>':'<span class="muted">–</span>')+'</td>'}).join(""):(function(){var a=mm[asc[0]][i];return a?'<td class="n">'+a[0]+'</td><td class="n">'+money(inc(a))+'</td><td class="n"><b>'+m2(avgOf(a))+'</b></td><td class="n">'+money(a[5])+'</td>':'<td></td><td></td><td></td><td></td>'})())+'</tr>'}).join("")+'</table></div></div>';
-  h+='<div class="muted small">Average per return = Total Income ÷ Clients · Refund trừ vào Total Income, không tính là client · Tips không nằm trong Total Income.</div>';
+  h+='';
   return h;
 }
 function recPrep(ys){
   var asc=ys.slice().sort(),tot={};asc.forEach(function(y){recRows(y).forEach(function(r){tot[r.p]=(tot[r.p]||0)+r.a[1]+r.a[2]+r.a[3]+r.a[4]})});
   var names=Object.keys(tot).sort(function(a,b){return tot[b]-tot[a]});
   if(names.indexOf(S.recPrep)<0)S.recPrep=names[0];
-  var P=S.recPrep,h='<div style="margin-bottom:16px"><span class="muted">Preparer</span> <select id="rpSel">'+names.map(function(n){return '<option'+(n===P?' selected':'')+'>'+esc(n)+'</option>'}).join("")+'</select> <span class="muted small">Bấm tên preparer ở tab Summary cũng mở thẳng tab này</span></div>';
+  var P=S.recPrep,h='<div style="margin-bottom:16px"><span class="muted">Preparer</span> <select id="rpSel">'+names.map(function(n){return '<option'+(n===P?' selected':'')+'>'+esc(n)+'</option>'}).join("")+'</select> </div>';
   var per={},all=[];asc.forEach(function(y){var r=recRows(y).filter(function(x){return x.p===P});per[y]=sumArr(aggBy(r,function(){return 1}));all=all.concat(r)});
   var T=sumArr(aggBy(all,function(){return 1}));
   h+='<div class="statbar" style="margin-bottom:22px"><div class="c"><b>'+T[0]+'</b><span>Total clients</span></div><div class="c"><b>'+money(inc(T))+'</b><span>Total Income</span></div><div class="c"><b>'+m2(avgOf(T))+'</b><span>Average per return</span></div><div class="c"><b>'+m2(T[0]?T[5]/T[0]:0)+'</b><span>Average tip per client</span></div></div>';
@@ -426,7 +426,7 @@ function pageAttn(){
   var L=attn();
   function box(t,arr,cols,fn){return '<div class="card"><div class="card-head"><h2>'+t+' <span class="pill">'+arr.length+'</span></h2></div><div class="wrap"><table class="t2"><tr>'+cols.map(function(c,i){return '<th'+(c==="Amount"||c==="Days"?' class="n"':'')+'>'+c+'</th>'}).join("")+'</tr>'+(arr.length?arr.slice(0,15).map(fn).join(""):'<tr><td colspan="'+cols.length+'" class="muted">Không có hồ sơ nào</td></tr>')+'</table></div></div>'}
   var std=function(o){return '<tr><td>'+esc(o.name)+'</td><td>'+esc(o.who)+'</td><td>'+md(o.date)+'</td><td class="n red">'+o.days+'</td></tr>'};
-  var h='<div class="page-head"><div><h1>Attention</h1><div class="sub">Hồ sơ cần xử lý · tính từ ngày làm hồ sơ · mỗi mục hiện 15 hồ sơ lâu nhất</div></div></div><div class="grid2">';
+  var h='<div class="page-head"><div><h1>Attention</h1></div></div><div class="grid2">';
   h+=box("Chưa e-file · quá 4 ngày",L.a,["Name","Preparer","Date","Days"],std);
   h+=box("Rejected",L.b,["Name","Preparer","Date","Days"],std);
   h+=box("Hold · quá 30 ngày",L.c,["Name","Preparer","Date","Days"],std);
@@ -442,9 +442,9 @@ S.feeSub="fees";
 function feeLookup(name){var out=null;S.fees.forEach(function(g){g[1].forEach(function(r){if(r[0]===name)out=r[1]})});return out}
 function pageFees(){
   var subs='<div class="sub-tabs"><button class="btn'+(S.feeSub==="fees"?' on':'')+'" data-fsub="fees">Fees</button><button class="btn'+(S.feeSub==="eic"?' on':'')+'" data-fsub="eic">EIC fee estimate</button></div>';
-  if(S.feeSub==="eic")return '<div class="page-head"><div><h1>Fees</h1><div class="sub">Ước tính EIC liên bang và California, rồi tính phí EIC theo bảng Fees</div></div></div>'+subs+'<div id="eicHost"></div>';
+  if(S.feeSub==="eic")return '<div class="page-head"><div><h1>Fees</h1></div></div>'+subs+'<div id="eicHost"></div>';
   var q=S.feeQ.toLowerCase();
-  var h='<div class="page-head"><div><h1>Fees</h1><div class="sub">Phí khai thuế, gom theo mức phí · n = số lượng của mục đó · Admin sửa từng mục ở Settings &gt; Fees</div></div><input type="text" id="feeQ" placeholder="Gõ tên form (VD: HSA, rentals, EIC…)" value="'+esc(S.feeQ)+'" style="width:290px"></div>';
+  var h='<div class="page-head"><div><h1>Fees</h1></div><input type="text" id="feeQ" placeholder="Gõ tên form (VD: HSA, rentals, EIC…)" value="'+esc(S.feeQ)+'" style="width:290px"></div>';
   h+=subs;
   if(q){var hits=[];S.fees.forEach(function(g){g[1].forEach(function(r){if((r[0]+" "+r[2]).toLowerCase().indexOf(q)>=0)hits.push(r)})});
     h+='<div class="notice">'+(hits.length?hits.map(function(r){return '<b>'+esc(r[0])+'</b> → <b>'+esc(r[1])+'</b>'+(r[2]?' <span class="muted">('+esc(r[2])+')</span>':'')}).join('<br>'):'Không thấy mục nào khớp')+'</div>'}
@@ -508,7 +508,7 @@ function pageStaff(id){
     (can?'<td class="act" style="white-space:nowrap">'+actInner(i,r,true)+'</td>':'')+'</tr>';
   });
   h+='</table></div>';
-  if(can)h+='<p style="margin-top:14px"><button class="btn" id="addRows">+ 50 dòng</button> <span class="muted small">Gõ thẳng vào dòng trống, hết dòng thì bấm thêm</span></p>';
+  if(can)h+='<p style="margin-top:14px"><button class="btn" id="addRows">+ 50 dòng</button> </p>';
   h+='<div class="legend">Date gõ mmddyy (021527 = 02/15/27, gõ 4 số 0215 = năm nay) · Dòng trống tự nhận ngày của dòng trên khi bạn gõ · Method mặc định Cash · tick Online để hiện E-sign và Paid · Online mà chưa Paid → tính vào Still waiting for Online files · SSN chỉ nhập 4 số cuối · 🔒 Accepted: mọi thay đổi và mọi lần xóa sau khi Accepted đều được ghi log cho Admin · hồ sơ chưa Accepted xóa luôn, không hỏi</div></div>';
   return h;
 }
@@ -551,7 +551,7 @@ function openCustomize(id){
     '<label>Lời nhắn</label><input type="text" id="cg" value="'+esc(t.tag)+'" placeholder="Tùy chọn">'+
     '<label>Font tiêu đề</label><select id="cf">'+FONTS.map(function(f){return '<option'+(f===t.font?' selected':'')+' style="font-family:\''+f+'\'">'+f+'</option>'}).join("")+'</select>'+
     '<label>Màu</label><div id="csw">'+Object.keys(PALETTE).map(function(k){return '<span class="sw'+(k===t.color?' on':'')+'" data-c="'+k+'" title="'+k+'" style="background:'+PALETTE[k]+'"></span>'}).join("")+'</div></div>'+
-    '<div class="muted small" style="margin-bottom:12px">Chỉ đổi phần banner và màu tab. Ai cũng sửa được. Bảng dữ liệu giữ chung một font cho đều.</div>'+
+    ''+
     '<div class="row-end"><button class="btn" id="cc">Hủy</button><button class="btn pri" id="cs">Lưu</button></div></div></div>';
   var pick=t.color;
   $$("#csw .sw").forEach(function(sw){sw.onclick=function(){pick=sw.getAttribute("data-c");$$("#csw .sw").forEach(function(x){x.classList.remove("on")});sw.classList.add("on")}});
@@ -679,7 +679,7 @@ function pageAppt(){
   if(who!=="Work Schedule")h+='<span style="width:16px"></span><button class="btn" id="pw">‹ Tuần trước</button><b>'+md(S.weekStart)+' – '+md(days[6])+'/'+days[6].slice(0,4)+'</b><button class="btn" id="nw">Tuần sau ›</button>'+(S.bkWeeks[S.weekStart]?'':'<span class="muted small">đang tải…</span>');
   h+='<span style="flex:1"></span><label class="small muted">Font <select id="apFont">'+APPT_FONTS.map(function(f){return '<option value="'+f[0]+'"'+(f[0]===apFontName()?' selected':'')+' style="font-family:'+f[1]+'">'+f[0]+'</option>'}).join("")+'</select></label></div>';
   if(who==="Work Schedule")return wrapFont(h+pageSchedule());
-  h+='<div class="muted small" style="margin-bottom:8px">'+(who==="Office"?'Hiển thị: (Preparer) Client (số files), phone ở dòng dưới · ':'')+'* = có ghi chú (rê chuột để xem) · ô xám = ngoài giờ (vẫn đặt được) · cột đen = nghỉ cả ngày · kéo ô hẹn thả sang khung giờ khác (hoặc mở ô hẹn rồi đổi Date / Time)'+(who!=="Office"?' · <b>kéo thanh xanh ở cạnh dưới ô hẹn để kéo dài thêm slot</b>':'')+'</div>';
+  h+='';
   var slots=slotsFor(who),skip={};
   h+='<div class="wrap"><table class="week"><tr><th></th>'+days.map(function(d,i){var ci=colInfo(who,d);skip[d]=0;return '<th class="'+(ci?'blk':'')+'">'+names[i]+'<small>'+md(d)+'</small></th>'}).join("")+'</tr>';
   slots.forEach(function(sl,si){h+='<tr data-si="'+si+'"><td class="t">'+hm(sl)+'</td>';
@@ -697,7 +697,7 @@ function pageAppt(){
 }
 function pageSchedule(){
   var dk=["mon","tue","wed","thu","fri","sat","sun"],dn=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],today=todayISO();
-  var h='<div class="sync"><span class="pill">Lịch đi làm của tax</span><span class="muted small">'+(isAdmin()?'Admin sửa ở Settings &gt; Work Schedule':'Chỉ xem · Admin sửa ở Settings')+'</span></div>';
+  var h='<div class="sync"><span class="pill">Lịch đi làm của tax</span></div>';
   var nextDone=false;
   S.sched.slice().sort(function(a,b){return a.start<b.start?-1:1}).forEach(function(p){
     var tag="";if(today>=p.start&&today<=p.end)tag="This period";else if(p.start>today&&!nextDone){tag="Next period";nextDone=true}
@@ -714,24 +714,24 @@ function saveFees(){later("fees",function(){api("PUT","/fees",{fees:S.fees,tiers
 function putSetting(key,value){return api("PUT","/settings/"+key,{value:value}).catch(fail)}
 function pageSettings(){
   var subs=[["users","Users & quyền"],["tabs","Tab nhân viên"],["appt","Appointment & Blackout"],["sched","Work Schedule"],["fees","Fees"],["sms","Customer messages"],["log","Activity log"],["backup","Backup"]];
-  var h='<div class="page-head"><div><h1>Settings</h1><div class="sub">Chỉ Admin thấy mục này</div></div></div><div class="card" style="margin-bottom:20px"><h3 style="margin-bottom:6px">Thông báo trên Homepage</h3><input type="text" id="nt" value="'+esc(S.notice)+'" style="width:min(640px,100%)"> <button class="btn pri" id="nsv">Lưu</button></div><div class="sub-tabs">'+subs.map(function(x){return '<button class="btn'+(S.setSub===x[0]?' on':'')+'" data-ss="'+x[0]+'">'+x[1]+'</button>'}).join("")+'</div>';
+  var h='<div class="page-head"><div><h1>Settings</h1></div></div><div class="card" style="margin-bottom:20px"><h3 style="margin-bottom:6px">Thông báo trên Homepage</h3><input type="text" id="nt" value="'+esc(S.notice)+'" style="width:min(640px,100%)"> <button class="btn pri" id="nsv">Lưu</button></div><div class="sub-tabs">'+subs.map(function(x){return '<button class="btn'+(S.setSub===x[0]?' on':'')+'" data-ss="'+x[0]+'">'+x[1]+'</button>'}).join("")+'</div>';
   if(S.setSub==="users"){
-    h+='<p class="muted small">Mỗi người có username riêng của tax.fsma.team. Mật khẩu tạm là 12345, mỗi người phải đổi ở lần đăng nhập đầu. Ngọc và Nina dùng chung tab Ngọc.</p><div class="wrap"><table class="t2"><tr><th>Username</th><th>Tên đầy đủ</th><th>Tên hiển thị</th><th>Quyền</th><th>Tab hồ sơ</th><th>Trạng thái</th><th></th></tr>'+
+    h+='<div class="wrap"><table class="t2"><tr><th>Username</th><th>Tên đầy đủ</th><th>Tên hiển thị</th><th>Quyền</th><th>Tab hồ sơ</th><th>Trạng thái</th><th></th></tr>'+
     S.users.map(function(u){return '<tr'+(u.active?'':' class="muted"')+'><td>'+esc(u.u)+'</td><td class="muted">'+esc(u.full)+'</td><td><input type="text" data-un="'+u.id+'" value="'+esc(u.n)+'" style="width:110px"></td><td><select data-ur="'+u.id+'">'+["Admin","Preparer"].map(function(r){return '<option'+(r===u.role?' selected':'')+'>'+r+'</option>'}).join("")+'</select></td><td><select data-ut="'+u.id+'"><option value="">(không có)</option>'+S.staff.map(function(x){return '<option value="'+x.id+'"'+(x.id===u.tab?' selected':'')+'>'+esc(x.name)+'</option>'}).join("")+'</select></td><td>'+(u.locked?'<span class="pill" style="background:var(--yellow)">Bị khóa</span> ':'')+(u.tmp?'<span class="pill" style="background:var(--yellow)">Mật khẩu tạm 12345</span>':'<span class="muted small">Đã đổi mật khẩu</span>')+(u.active?'':' <span class="pill">Đã tắt</span>')+'</td><td style="white-space:nowrap">'+(u.locked?'<button class="btn sm" data-unl="'+u.id+'">Mở khóa</button> ':'')+'<button class="btn sm" data-rpw="'+u.id+'">Reset password</button> <button class="btn sm" data-act="'+u.id+'">'+(u.active?'Tắt':'Bật')+'</button></td></tr>'}).join("")+'</table></div>'+
     '<h3 style="margin:20px 0 8px">Thêm user</h3><div class="rec-bar"><input type="text" id="nuu" placeholder="Username" style="width:130px"><input type="text" id="nuf" placeholder="Tên đầy đủ" style="width:190px"><input type="text" id="nud" placeholder="Tên hiển thị ngắn" style="width:140px"><select id="nur"><option>Preparer</option><option>Admin</option></select><select id="nut"><option value="">(không có tab)</option>'+S.staff.map(function(x){return '<option value="'+x.id+'">'+esc(x.name)+'</option>'}).join("")+'</select><button class="btn pri" id="nuadd">Thêm</button></div>'+
-    '<p class="muted small">Admin: Settings, đổi tên/thêm/xóa tab, xem log và Records, sửa mọi tab · Preparer: sửa tab của mình, đặt hẹn, tìm khách. Ai cũng sửa được banner (tiêu đề, màu, font) của mọi tab. 5 lần nhập sai mật khẩu thì khóa 15 phút (tăng dần), Admin mở khóa ở đây.</p>';
+    '';
   }
   if(S.setSub==="tabs"){
-    h+='<p class="muted small">Chỉ Admin được đổi tên, thêm, xóa, sắp xếp tab. Nhân viên tự chỉnh màu/font/tiêu đề tab của mình bằng nút Sửa banner.</p><div class="wrap"><table class="t2"><tr><th>Thứ tự</th><th>Tên tab</th><th>Tên ngắn</th><th>Màu</th><th>Tiêu đề banner</th><th class="n">Hồ sơ</th><th></th></tr>'+
-    S.staff.map(function(s,i){return '<tr><td><button class="btn sm" data-up="'+i+'">↑</button> <button class="btn sm" data-dn="'+i+'">↓</button></td><td><input type="text" data-sn="'+i+'" value="'+esc(s.name)+'" style="width:130px"></td><td><input type="text" data-ssh="'+i+'" value="'+esc(s.short)+'" placeholder="'+esc(s.name)+'" style="width:110px"></td><td><span class="sw" style="background:'+PALETTE[s.theme.color]+';cursor:default"></span> '+s.theme.color+'</td><td>'+esc(s.theme.title)+'</td><td class="n">'+live(s.id).length+'</td><td><button class="btn sm del" data-sx="'+i+'">Xóa tab</button></td></tr>'}).join("")+'</table></div><p><button class="btn pri" id="addS">+ Thêm tab nhân viên</button> <span class="muted small">Xóa tab = ẩn tab, dữ liệu vẫn còn trong database.</span></p>';
+    h+='<div class="wrap"><table class="t2"><tr><th>Thứ tự</th><th>Tên tab</th><th>Tên ngắn</th><th>Màu</th><th>Tiêu đề banner</th><th class="n">Hồ sơ</th><th></th></tr>'+
+    S.staff.map(function(s,i){return '<tr><td><button class="btn sm" data-up="'+i+'">↑</button> <button class="btn sm" data-dn="'+i+'">↓</button></td><td><input type="text" data-sn="'+i+'" value="'+esc(s.name)+'" style="width:130px"></td><td><input type="text" data-ssh="'+i+'" value="'+esc(s.short)+'" placeholder="'+esc(s.name)+'" style="width:110px"></td><td><span class="sw" style="background:'+PALETTE[s.theme.color]+';cursor:default"></span> '+s.theme.color+'</td><td>'+esc(s.theme.title)+'</td><td class="n">'+live(s.id).length+'</td><td><button class="btn sm del" data-sx="'+i+'">Xóa tab</button></td></tr>'}).join("")+'</table></div><p><button class="btn pri" id="addS">+ Thêm tab nhân viên</button> </p>';
   }
   if(S.setSub==="appt"){
     h+='<div class="grid2"><div><h3>Giờ nhận hẹn Office</h3><table class="t2"><tr><th>Ngày</th><th>Từ</th><th>Hẹn cuối</th><th>Nghỉ</th></tr>'+
     [[1,"Thứ 2"],[2,"Thứ 3"],[3,"Thứ 4"],[4,"Thứ 5"],[5,"Thứ 6"],[6,"Thứ 7"],[0,"Chủ nhật"]].map(function(d){var x=S.hours[d[0]];return '<tr><td>'+d[1]+'</td><td><input type="time" data-ho="'+d[0]+'" value="'+(x?x[0]:"09:00")+'"'+(x?'':' disabled')+'></td><td><input type="time" data-hc="'+d[0]+'" value="'+(x?x[1]:"18:00")+'"'+(x?'':' disabled')+'></td><td><input type="checkbox" data-hx="'+d[0]+'"'+(x?'':' checked')+'></td></tr>'}).join("")+'</table></div>'+
     '<div><h3>Blackout</h3><table class="t2"><tr><th>Ngày</th><th>Áp dụng</th><th>Ghi chú</th><th></th></tr>'+S.blackouts.map(function(b){return '<tr><td>'+mdy(b.date)+'</td><td>'+(b.who==="all"?"Tất cả":b.who)+'</td><td>'+esc(b.note)+'</td><td><button class="btn sm del" data-bx="'+b.id+'">×</button></td></tr>'}).join("")+'</table><p><input type="date" id="bd"> <select id="bw"><option value="all">Tất cả</option><option>Office</option><option>Daniel</option><option>Peter</option></select> <input type="text" id="bnt" placeholder="Ghi chú" style="width:130px"> <button class="btn pri" id="bad">Thêm</button></p></div></div>'+
     '<h3 style="margin-top:22px">Giờ từng lịch</h3><table class="t2" style="max-width:560px"><tr><th>Lịch</th><th>Slot đầu</th><th>Hẹn cuối</th><th>Mỗi slot</th></tr>'+["Office","Daniel","Peter"].map(function(w){var c=S.cal[w];return '<tr><td>'+w+'</td><td><input type="time" data-cs="'+w+'" value="'+c.start+'"></td><td><input type="time" data-ce="'+w+'" value="'+c.last+'"></td><td><select data-cl="'+w+'"><option value="30"'+(c.step===30?' selected':'')+'>30 phút</option><option value="60"'+(c.step===60?' selected':'')+'>1 giờ</option></select></td></tr>'}).join("")+'</table>'+
-    '<h3 style="margin-top:22px">Danh sách Preparer khi đặt hẹn Office</h3><input type="text" id="prl" value="'+esc(S.prep.join(", "))+'" style="width:min(420px,100%)"> <button class="btn" id="prs">Lưu</button> <span class="muted small">Cách nhau bằng dấu phẩy</span>'+
-    '<p class="muted small">Tin nhắn cho khách: Settings &gt; Customer messages.</p>';
+    '<h3 style="margin-top:22px">Danh sách Preparer khi đặt hẹn Office</h3><input type="text" id="prl" value="'+esc(S.prep.join(", "))+'" style="width:min(420px,100%)"> <button class="btn" id="prs">Lưu</button> '+
+    '';
   }
   var a=h.length;
   return h+SETTINGS_REST();
@@ -742,15 +742,15 @@ function SETTINGS_REST(){
   if(S.setSub==="fees"){h+=feesSettings()}
   if(S.setSub==="sms"){h+=smsSettings()}
   if(S.setSub==="log"){
-    h+='<p class="muted small">Ghi lại: mọi thay đổi trên hồ sơ đã Accepted và mọi lần xóa hồ sơ (ai, lúc nào, trước → sau). Chỉ Admin xem được.</p>'+(S.logLoaded?'<div class="wrap"><table class="t2 log"><tr><th>Thời gian</th><th>Ai</th><th>Tab</th><th>Nội dung</th><th></th></tr>'+
+    h+=''+(S.logLoaded?'<div class="wrap"><table class="t2 log"><tr><th>Thời gian</th><th>Ai</th><th>Tab</th><th>Nội dung</th><th></th></tr>'+
     S.log.map(function(e){return '<tr><td style="white-space:nowrap">'+fmtTs(e.at)+'</td><td>'+esc(e.user)+'</td><td>'+esc(e.tab)+'</td><td>'+(e.kind==="delete"?'<span class="red">Xóa</span> ':'')+esc(e.text.replace(/^Xóa: /,""))+'</td><td>'+(e.kind==="delete"?(e.restored?'<span class="muted small">đã khôi phục</span>':'<button class="btn sm" data-rs="'+e.id+'">Khôi phục</button>'):'')+'</td></tr>'}).join("")+'</table></div>':'<div class="muted">Đang tải…</div>');
   }
-  if(S.setSub==="backup")h+='<p>Tải file JSON của tất cả tab nhân viên, hẹn, blackout, settings, lịch làm việc, fees và log (không có mật khẩu). Có tên khách và 4 số SSN: giữ kín. Các năm cũ (Records) đã nằm sẵn trong database, không nằm trong file này.</p><button class="btn pri" id="bkdl">Download backup file</button><p class="muted small">Supabase Free không có backup tự động → tải mỗi tuần trong mùa thuế, hoặc lên Supabase Pro ($25/tháng).</p>';
+  if(S.setSub==="backup")h+='<p>Tải file JSON của tất cả tab nhân viên, hẹn, blackout, settings, lịch làm việc, fees và log (không có mật khẩu). Có tên khách và 4 số SSN: giữ kín. Các năm cũ (Records) đã nằm sẵn trong database, không nằm trong file này.</p><button class="btn pri" id="bkdl">Download backup file</button>';
   return h;
 }
 function schedSettings(){
   var dk=["mon","tue","wed","thu","fri","sat","sun"],dl=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],h="";
-  h+='<div class="notice">Bấm ô để bật/tắt <b>ngày đi làm</b>. Bấm “Sửa” ở mỗi người để nhập <b>giờ</b> mặc định (VD 10-6:30) hoặc giờ riêng cho từng ngày (VD 11-5). Khi đặt hẹn Office, Preparer không có lịch ngày hoặc giờ đó sẽ bị mờ.</div>';
+  h+='';
   S.sched.forEach(function(p,pi){
     h+='<div class="card"><div class="phead"><b>Period</b><label>Từ <input type="date" data-sp="'+pi+',start" value="'+p.start+'"></label><label>Đến <input type="date" data-sp="'+pi+',end" value="'+p.end+'"></label><label>Mon–Fri <input type="text" data-sp="'+pi+',week" value="'+esc(p.week)+'" style="width:112px"></label><label>Sat <input type="text" data-sp="'+pi+',sat" value="'+esc(p.sat)+'" style="width:112px"></label><label>Sun <input type="text" data-sp="'+pi+',sun" value="'+esc(p.sun||"")+'" placeholder="closed" style="width:112px"></label><span style="flex:1"></span><button class="btn sm del" data-spx="'+pi+'">Xóa period</button></div>'+
     '<div class="wrap"><table class="t2 sch"><tr><th style="min-width:200px">Name</th>'+dl.map(function(d){return '<th>'+d+'</th>'}).join("")+'<th></th></tr>'+
@@ -759,7 +759,7 @@ function schedSettings(){
   return h;
 }
 function feesSettings(){
-  var h='<p class="muted small">Sửa từng mục ở đây. Trang Fees tự gom các mục cùng mức phí thành bảng tóm tắt.</p>';
+  var h='';
   S.fees.forEach(function(g,gi){h+='<h3 style="margin:16px 0 6px">'+esc(g[0])+'</h3><div class="wrap"><table class="t2"><tr><th>Mục</th><th style="width:170px">Fees</th><th>Ghi chú</th><th></th></tr>'+g[1].map(function(r,ri){return '<tr>'+[0,1,2].map(function(c){return '<td><input type="text" data-fi="'+gi+','+ri+','+c+'" value="'+esc(r[c])+'" style="width:100%"></td>'}).join("")+'<td><button class="btn sm del" data-fx="'+gi+','+ri+'">×</button></td></tr>'}).join("")+'</table></div><button class="btn sm" data-fa="'+gi+'" style="margin-top:6px">+ Thêm mục</button>'});
   S.feeTiers.forEach(function(t,ti){h+='<h3 style="margin:22px 0 6px">'+esc(t[0])+'</h3><div class="wrap"><table class="t2"><tr><th>Income</th>'+t[1].map(function(c){return '<th class="n">'+esc(c)+'</th>'}).join("")+'</tr>'+tierRows(t).map(function(r,ri){return '<tr><td style="white-space:nowrap">'+esc(r[0])+'</td>'+r[1].map(function(c,ci){return '<td><input type="text" data-ft="'+ti+','+ri+','+ci+'" value="'+esc(c)+'" style="width:84px;text-align:right"></td>'}).join("")+'</tr>'}).join("")+'</table></div>'});
   return h;

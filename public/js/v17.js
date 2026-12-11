@@ -43,15 +43,15 @@ function bindTopProducers(){}
 function afterRender(){}
 
 /* ================= Text messages (Settings > Customer messages) ================= */
-var SMS_EV=[["created","Booking created","Hẹn mới · gửi khi lưu hẹn mới"],["reminder","Booking reminder","Nhắc hẹn · gửi trước giờ hẹn"],["updated","Booking updated","Đổi hẹn · gửi khi đổi ngày / giờ"],["cancelled","Booking cancelled","Hủy hẹn · gửi khi xóa hẹn"]];
-var SMS_DEF={created:"Your booking at {{ business }} is scheduled for {{ date }} at {{ hour }}. Manage it at {{ link }}",updated:"Your booking at {{ business }} was updated: {{ link }}",cancelled:"Your {{ business }} booking was cancelled. Hope to see you another day.",reminder:"Just a reminder that your {{ business }} booking is on {{ date }} at {{ hour }}. Manage it at {{ link }}"};
-var SMS_VARS=["business","date","hour","link","name","preparer"];
-function smsConf(){var v=S.sms||{},o={on:!!v.on,from:v.from||"02-01",to:v.to||"04-15",quiet:v.quiet||["08:00","21:00"],business:v.business||"First Source",phone:v.phone||"714-640-6654",email:v.email||"contact@fsma.team",address:v.address||"9741 Bolsa Avenue Suite 217, Westminster CA 92683",bring:v.bring==null?"Photo ID, Social Security cards, W-2 / 1099 forms, last year's tax return.":v.bring};
-  SMS_EV.forEach(function(e){var x=v[e[0]]||{};o[e[0]]={on:x.on!==false,text:x.text||SMS_DEF[e[0]]};if(e[0]==="reminder")o.reminder.before=x.before||[1440,60]});return o}
+var SMS_EV=[["created","Booking created","Hẹn mới · gửi khi lưu hẹn mới"],["reminder","Booking reminder","Nhắc hẹn · gửi hôm trước"],["updated","Booking updated","Đổi hẹn · gửi khi đổi ngày / giờ"],["cancelled","Booking cancelled","Hủy hẹn · gửi khi xóa hẹn"],["thanks","Thank you + review","Cảm ơn · gửi sau buổi hẹn, xin review Google"]];
+var SMS_DEF={created:"Your booking at {{ business }} is scheduled for {{ date }} at {{ hour }}. Manage it at {{ link }}. Reply STOP to opt out.",updated:"Your booking at {{ business }} was updated: {{ link }}",cancelled:"Your {{ business }} booking was cancelled. Hope to see you another day.",reminder:"Just a reminder that your {{ business }} booking is on {{ date }} at {{ hour }}. Manage it at {{ link }}",thanks:"Thank you for choosing {{ business }}, {{ name }}! If we served you well, a quick review means a lot to us: {{ review }}"};
+var SMS_VARS=["business","date","hour","link","name","preparer","review"];
+function smsConf(){var v=S.sms||{},o={on:!!v.on,from:v.from||"01-15",to:v.to||"04-15",quiet:v.quiet||["08:00","21:00"],business:v.business||"First Source",phone:v.phone||"714-640-6654",email:v.email||"contact@fsma.team",address:v.address||"9741 Bolsa Avenue Suite 217, Westminster CA 92683",review:v.review||"",bring:v.bring==null?"Photo ID, Social Security cards, W-2 / 1099 forms, last year's tax return.":v.bring};
+  SMS_EV.forEach(function(e){var x=v[e[0]]||{};o[e[0]]={on:x.on!==false,text:x.text||SMS_DEF[e[0]]};if(e[0]==="reminder")o.reminder.at=x.at||"10:00";if(e[0]==="thanks")o.thanks.after=x.after||1440});return o}
 function smsOn(){return !!(S.sms&&S.sms.on)}
 function smsStatusLine(){var c=smsConf();return c.on?'Text cho khách: BẬT ('+c.from.replace("-","/")+' – '+c.to.replace("-","/")+')':'Text cho khách: tắt · Admin bật ở Settings &gt; Customer messages'}
 function smsToast(r,w){w=w||"Đã lưu";if(r==="sent")toast(w+" · đã text cho khách");else if(r==="demo")toast(w+" · text (demo, chưa nối Twilio)");else if(r==="queued")toast(w+" · text sẽ gửi lúc 8:00 sáng");else if(r==="failed")toast(w+" · gửi text bị lỗi (xem Settings > Customer messages)",true);else if(r==="skipped")toast(w+" · không text được: số điện thoại không đúng",true);else if(w!=="Đã lưu")toast(w)}
-var SMS_KIND={created:"Hẹn mới",updated:"Đổi hẹn",cancelled:"Hủy hẹn",reminder:"Nhắc hẹn",test:"Gửi thử"};
+var SMS_KIND={created:"Hẹn mới",updated:"Đổi hẹn",cancelled:"Hủy hẹn",reminder:"Nhắc hẹn",thanks:"Cảm ơn + review",test:"Gửi thử"};
 var SMS_ST={sent:"✓",demo:"✓ demo",queued:"chờ",sending:"đang gửi",failed:"✗ lỗi",skipped:"✗ bỏ qua"};
 function loadSmsHist(tk){api("GET","/sms/log?token="+encodeURIComponent(tk)).then(function(l){var h=$("#bsmsh");if(!h)return;
   h.innerHTML=l.length?l.map(function(x){return '<span class="'+(x.status==="failed"||x.status==="skipped"?'red':'')+'">'+(SMS_ST[x.status]||x.status)+' '+SMS_KIND[x.kind]+' '+fmtTs(x.at)+(x.error?' ('+esc(x.error)+')':'')+'</span>'}).join(" · "):'<span class="muted">Chưa gửi text nào cho hẹn này</span>'}).catch(function(){})}
@@ -67,7 +67,7 @@ function askDeleteBooking(k,p,bk,after){
 function hmAP(t){var a=t.split(":"),h=+a[0];return ((h+11)%12+1)+":"+a[1]+(h<12?" AM":" PM")}
 function fmtBefore(m){return m%1440===0?(m/1440)+" day":m%60===0?(m/60)+" hours":m+" min"}
 function smsSegs(t){var uni=/[^\x00-\x7F]/.test(t),n=t.length,per=uni?70:160;return {n:n,seg:n<=per?1:Math.ceil(n/(uni?67:153)),uni:uni}}
-function smsPreview(t,c){var day=addDays(todayISO(),1);return t.replace(/\{\{\s*(\w+)\s*\}\}/g,function(m,k){return {business:c.business,date:fmtDayEN(day),hour:"10:00 AM",link:"tax.fsma.team/b/k3P9xQw2Ab",name:"Minh T.",preparer:"Daniel"}[k]||m})}
+function smsPreview(t,c){var day=addDays(todayISO(),1);return t.replace(/\{\{\s*(\w+)\s*\}\}/g,function(m,k){return {business:c.business,date:fmtDayEN(day),hour:"10:00 AM",link:"tax.fsma.team/b/k3P9xQw2Ab",name:"Minh T.",preparer:"Daniel",review:c.review||"g.page/r/your-link"}[k]||m})}
 function fmtDayEN(d){var x=new Date(d+"T12:00:00Z");return ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][x.getUTCDay()]+", "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][x.getUTCMonth()]+" "+x.getUTCDate()}
 S.smsDraft=null;S.smsLog=null;
 function smsSettings(){
@@ -76,15 +76,16 @@ function smsSettings(){
   var L=S.smsLog||{};
   var h='<div class="smsset">';
   h+='<div class="sset"><div class="k"><b>Trạng thái</b><span>Bật / tắt toàn bộ</span></div><div><label class="chk"><input type="checkbox" data-sm="on"'+(c.on?' checked':'')+'> Gửi text cho khách</label>'+
-    '<div class="srow">Chỉ gửi từ <input type="text" data-sm="from" value="'+esc(c.from.replace("-","/"))+'" maxlength="5" style="width:58px"> đến <input type="text" data-sm="to" value="'+esc(c.to.replace("-","/"))+'" maxlength="5" style="width:58px"> <span class="muted">(mm/dd mỗi năm)</span></div>'+
-    '<div class="srow">Không gửi từ <input type="time" data-sm="q1" value="'+c.quiet[1]+'"> tới <input type="time" data-sm="q0" value="'+c.quiet[0]+'"> <span class="muted">(tin lúc đó chờ tới sáng)</span></div>'+
+    '<div class="srow">Chỉ gửi từ <input type="text" data-sm="from" value="'+esc(c.from.replace("-","/"))+'" maxlength="5" style="width:58px"> đến <input type="text" data-sm="to" value="'+esc(c.to.replace("-","/"))+'" maxlength="5" style="width:58px"> </div>'+
+    '<div class="srow">Không gửi từ <input type="time" data-sm="q1" value="'+c.quiet[1]+'"> tới <input type="time" data-sm="q0" value="'+c.quiet[0]+'"> </div>'+
     '<div class="srow muted">'+(L.loading?'Đang tải…':(L.demo?'<span class="pill r">Chưa nối Twilio: tin chỉ ghi "demo", không gửi thật</span>':'<span class="pill g">Twilio đã nối</span>')+(L.counts?' · Tháng này '+L.counts.month+' tin · tổng '+L.counts.total+' tin':''))+'</div></div></div>';
   h+='<div class="sset"><div class="k"><b>Trang khách</b><span>Link {{ link }} mở trang này</span></div><div class="sgrid">'+
-    [["business","Tên"],["phone","Phone"],["email","Email"],["address","Địa chỉ"],["bring","Mang theo"]].map(function(x){return '<label>'+x[1]+'<input type="text" data-sm="'+x[0]+'" value="'+esc(c[x[0]])+'"></label>'}).join("")+'<span class="muted small">Giờ mở cửa lấy từ Work Schedule (Mon–Fri / Sat / Sun của period có ngày hẹn).</span></div></div>';
+    [["business","Tên"],["phone","Phone"],["email","Email"],["address","Địa chỉ"],["review","Google review link"]].map(function(x){return '<label>'+x[1]+'<input type="text" data-sm="'+x[0]+'" value="'+esc(c[x[0]])+'"></label>'}).join("")+'</div></div>';
   SMS_EV.forEach(function(e){var k=e[0],x=c[k],sg=smsSegs(x.text);
     h+='<div class="sset"><div class="k"><b>'+e[1]+'</b><span>'+e[2]+'</span></div><div>'+
       '<label class="chk"><input type="checkbox" data-sm="'+k+'.on"'+(x.on?' checked':'')+'> Activate SMS</label>'+
-      (k==="reminder"?'<div class="srow">Gửi trước: '+x.before.map(function(b,i){var u=b%1440===0?1440:60;return '<span class="bef"><input type="number" min="1" data-bv="'+i+'" value="'+(b/u)+'" style="width:52px"><select data-bu="'+i+'"><option value="60"'+(u===60?' selected':'')+'>Hours</option><option value="1440"'+(u===1440?' selected':'')+'>Day</option></select><button class="btn sm" data-bx2="'+i+'" title="Bỏ">×</button></span>'}).join("")+(x.before.length<4?'<button class="btn sm" id="befAdd">+ Add reminder</button>':'')+'</div>':'')+
+      (k==="reminder"?'<div class="srow">Gửi hôm trước ngày hẹn, lúc <input type="time" data-sm="reminder.at" value="'+esc(x.at||"10:00")+'"></div>':'')+ // v24
+      (k==="thanks"?'<div class="srow">Gửi sau buổi hẹn: <input type="number" min="1" max="168" data-sm="thanks.after" value="'+Math.round((x.after||1440)/60)+'" style="width:56px"> giờ </div>':'')+
       '<textarea data-sm="'+k+'.text" rows="3">'+esc(x.text)+'</textarea>'+
       '<div class="srow small"><span class="vars">'+SMS_VARS.map(function(v){return '<button class="btn sm" data-ins="'+k+'" data-v="'+v+'">{{ '+v+' }}</button>'}).join("")+'</span><button class="btn sm" data-rst="'+k+'">↺ Reset</button><span class="muted" data-cnt="'+k+'">'+sg.n+' ký tự · '+sg.seg+' tin'+(sg.uni?' · có dấu: tốn hơn':'')+'</span></div>'+
       '<div class="pv" data-pv="'+k+'">'+esc(smsPreview(x.text,c))+'</div></div></div>'});
@@ -101,18 +102,17 @@ function bindSmsSettings(){
   box.oninput=function(e){var el=e.target,f=el.getAttribute("data-sm");if(!f)return;var a=f.split(".");
     if(a[1]==="text"){c[a[0]].text=el.value;upd(a[0])}dirty()};
   box.onchange=function(e){var el=e.target,f=el.getAttribute("data-sm");
-    if(el.hasAttribute("data-bv")||el.hasAttribute("data-bu")){var i=+(el.getAttribute("data-bv")||el.getAttribute("data-bu")),v=+$('[data-bv="'+i+'"]').value||1,u=+$('[data-bu="'+i+'"]').value;c.reminder.before[i]=v*u;dirty();return}
     if(!f)return;var a=f.split(".");
     if(a[1]==="on"){c[a[0]].on=el.checked}else if(f==="on")c.on=el.checked;
     else if(f==="from"||f==="to"){var v=md2(el.value);if(!v){toast("Gõ mm/dd, ví dụ 02/01",true);el.value=c[f].replace("-","/");return}c[f]=v}
     else if(f==="q0")c.quiet[0]=el.value;else if(f==="q1")c.quiet[1]=el.value;
+    else if(a[1]==="at"){c.reminder.at=el.value||"10:00"} // v24
+    else if(a[1]==="after"){c[a[0]].after=Math.min(168,Math.max(1,+el.value||24))*60}
     else if(a.length===1)c[f]=el.value;
     SMS_EV.forEach(function(x){upd(x[0])});dirty()};
   box.onclick=function(e){var b=e.target.closest("button");if(!b)return;
     if(b.hasAttribute("data-ins")){var k=b.getAttribute("data-ins"),ta=$('[data-sm="'+k+'.text"]'),v="{{ "+b.getAttribute("data-v")+" }}",s0=ta.selectionStart||ta.value.length;ta.value=ta.value.slice(0,s0)+v+ta.value.slice(ta.selectionEnd||s0);c[k].text=ta.value;ta.focus();ta.setSelectionRange(s0+v.length,s0+v.length);upd(k);dirty()}
     if(b.hasAttribute("data-rst")){var k2=b.getAttribute("data-rst");c[k2].text=SMS_DEF[k2];$('[data-sm="'+k2+'.text"]').value=SMS_DEF[k2];upd(k2);dirty()}
-    if(b.hasAttribute("data-bx2")){c.reminder.before.splice(+b.getAttribute("data-bx2"),1);dirty();render()}
-    if(b.id==="befAdd"){c.reminder.before.push(120);dirty();render()}
     if(b.id==="smsSave"){api("PUT","/settings/sms",{value:c}).then(function(d){S.sms=d.value;S.smsDraft=null;toast("Đã lưu cài đặt tin nhắn");render()}).catch(fail)}
     if(b.id==="stGo"){var r=$("#stRes");r.textContent="Đang gửi…";api("POST","/sms/test",{phone:$("#stPh").value,kind:$("#stK").value}).then(function(d){r.textContent=d.status==="sent"?"✓ Đã gửi":d.status==="demo"?"✓ demo (chưa nối Twilio)":"✗ "+(d.error||d.status);S.smsLog=null;render()}).catch(function(e){r.textContent="✗ "+e.message})}};
 }
@@ -153,7 +153,7 @@ function phoneRender(p,pg){
   if(p==="psearch"){pg.innerHTML='<div class="psrch"><input type="text" id="gq" placeholder="4 số cuối SSN hoặc tên khách" autocomplete="off"><button class="btn pri" id="gbtn">Search</button></div>';$("#gbtn").onclick=runSearch;$("#gq").onkeydown=function(e){if(e.key==="Enter")runSearch()};$("#gq").focus();return true}
   if(p==="settings"){
     if(!S.pSet){var subs=[["users","Users & quyền"],["tabs","Tab nhân viên"],["appt","Appointment & Blackout"],["sched","Work Schedule"],["fees","Fees"],["sms","Customer messages"],["log","Activity log"],["backup","Backup"]];
-      pg.innerHTML='<div class="phd"><b>Settings</b></div><div class="fl"><span>Thông báo trên Homepage</span><div class="srow"><input type="text" id="nt" value="'+esc(S.notice)+'" style="flex:1"><button class="btn pri sm" id="nsv">Lưu</button></div></div><div class="slist">'+subs.map(function(x){return '<button data-ps="'+x[0]+'">'+x[1]+'<span>'+(x[0]==="sms"?(smsOn()?"bật":"tắt")+" ":"")+'›</span></button>'}).join("")+'</div><p class="muted small">Fees và Work Schedule sửa được trên phone nhưng bảng rộng, dễ hơn trên máy tính.</p>';
+      pg.innerHTML='<div class="phd"><b>Settings</b></div><div class="fl"><span>Thông báo trên Homepage</span><div class="srow"><input type="text" id="nt" value="'+esc(S.notice)+'" style="flex:1"><button class="btn pri sm" id="nsv">Lưu</button></div></div><div class="slist">'+subs.map(function(x){return '<button data-ps="'+x[0]+'">'+x[1]+'<span>'+(x[0]==="sms"?(smsOn()?"bật":"tắt")+" ":"")+'›</span></button>'}).join("")+'</div>';
       $("#nsv").onclick=function(){api("PUT","/settings/notice",{value:$("#nt").value}).then(function(d){S.notice=d.value;toast("Đã lưu thông báo")}).catch(fail)};
       $$("[data-ps]").forEach(function(b){b.onclick=function(){S.pSet=S.setSub=b.getAttribute("data-ps");if(S.setSub==="log")loadLog();render();window.scrollTo(0,0)}});
       return true}
@@ -225,7 +225,7 @@ function phoneTab(id){
   h+='<table class="rt"><tr><th>Date</th><th>Name</th><th>St</th><th class="n">$</th><th>M</th><th class="n">Tip</th></tr>'+list.map(function(i){var r=rows[i];
     return '<tr data-ri="'+i+'"><td>'+(r.date?md(r.date):"")+'</td><td class="nm">'+esc(r.name)+'</td><td><span class="stc s-'+(r.status||"none").replace(" ","")+'">'+(r.online&&!r.status?'Onl':ST_SHORT[r.status])+'</span></td><td class="n">'+(r.amt?(r.status==="Refund"?"-":"")+r.amt:"")+'</td><td>'+(r.online?(r.paid?'P':'<span class="red">W</span>'):M_SHORT[r.method])+'</td><td class="n">'+(r.tip||"")+'</td></tr>'}).join("")+'</table>';
   if(!list.length)h+='<div class="muted small" style="padding:10px">Chưa có hồ sơ nào.</div>';
-  h+='<div class="muted small" style="padding:6px 2px">M: C Cash · K Check · Z Zelle · V Venmo · P Online đã Paid · W Online chưa Paid</div>';
+  h+='';
   if(can)h+='<button class="fab" id="recAdd">+ Hồ sơ</button>';
   return h;
 }

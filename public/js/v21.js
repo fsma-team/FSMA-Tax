@@ -32,7 +32,7 @@
       });
     // legend as small chips
     h = h.replace(/<div class="legend19">[\s\S]*?<\/div>/, '<div class="leg21">' + (who === 'Office' ? '<span><i class="lp"></i>(Preparer) Client (files)</span>' : '') +
-      '<span><u>gạch dưới</u> = có ghi chú</span><span><i class="lb"></i>Business</span><span><i class="lo"></i>ngoài giờ</span><span>kéo hẹn để dời' + (who !== 'Office' ? ' · kéo cạnh dưới để kéo dài' : '') + '</span></div>');
+      '<span><i class="lb"></i>Business</span><span><i class="lo"></i>ngoài giờ</span></div>');
     return '<div class="appt21 apx apv-4 pst-1">' + h + '</div>';
   };
 

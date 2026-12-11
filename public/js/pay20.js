@@ -371,7 +371,7 @@ let sq = '';
 P.search = () => `<div class="page-head"><div><h1>Search</h1></div></div>
   <form class="sbox" id="sform"><input type="search" id="sq" placeholder="vd: nail, 714-894, Phan, EFTPS, 92683…" value="${esc(sq)}"><button class="btn primary">Search</button></form><div id="sres">${searchRes()}</div>`;
 function searchRes() {
-  const q = sq.trim().toLowerCase(); if (q.length < 2) return '<div class="muted small">Gõ ít nhất 2 chữ. Thử: <a href="#" data-try="eftps">eftps</a> · <a href="#" data-try="nail">nail</a> · <a href="#" data-try="714-894">714-894</a></div>';
+  const q = sq.trim().toLowerCase(); if (q.length < 2) return '';
   const qd = q.replace(/\D/g, ''); const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'ig'); const hl = (t) => esc(t).replace(re, (m) => `<mark>${m}</mark>`);
   const biz = B.filter((b) => [b.name, b.owner, b.addr, b.email, b.sos].join(' ').toLowerCase().includes(q) || (qd.length >= 3 && (b.ein + b.phone).replace(/\D/g, '').includes(qd)));
   const notes = B.flatMap((b) => b.notes.filter((n) => n.txt.toLowerCase().includes(q)).map((n) => ({ b, n })));
@@ -390,7 +390,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const o 
 
 // ---------- router + events ----------
 const CUR = { r: 'home', id: '' };
-function go(r, reset) { const [a, b] = String(r || 'home').split('/'); CUR.r = P[a] ? a : 'home'; CUR.id = b || ''; if (reset) { render.keep = false; } if (S.page === 'pay') { shell(); render(); } }
+function go(r, reset) { const [a, b] = String(r || 'home').split('/'); CUR.r = P[a] ? a : 'home'; CUR.id = b || ''; if (reset) { render.keep = false; } if (S.page === 'pay') { shell(); render(); if (window.V23) V23.sync(); } } // v23: update address + tab title
 function render() {
   const pg = $('#paypage'); if (!pg) return;
   if (!ST.loaded) { pg.innerHTML = ST.err ? `<div class="card" style="margin-top:20px"><b>Không tải được dữ liệu payroll.</b> <span class="muted">${esc(ST.err)}</span> <button class="btn small" data-pa="reload">Thử lại</button></div>` : '<div class="muted" style="padding:30px 4px">Đang tải…</div>'; load(); return; }
@@ -649,7 +649,7 @@ P.settings = () => `<div class="page-head"><div><h1>Settings</h1></div></div>
     <div class="g mk-g">Dùng chung với Tax</div><span class="mk-off">Login · Users · Theme · Security → Settings của Tax</span></nav>
   <div class="set-main">${setTab === 'news' ? newsHtml() : setTab === 'import' ? importHtml() : setTab === 'price' ? priceHtml() : setTab === 'trash' ? trashHtml() : tplHtml()}</div></div>`;
 const tplHtml = () => `<div class="rules-top"><h2>Email templates</h2><button class="btn small" data-pa="addtpl">+ Add template</button></div>
-    <div class="hint" style="margin-bottom:14px">Chữ trong {ngoặc} tự thay khi bấm <b>Prep email</b>: <code>{owner}</code> tên chủ · <code>{business}</code> tên cty · <code>{period}</code> Q4 ${CYS} / October ${CYS} (VN: quý 4/${CYS}, tháng 10/${CYS}) · <code>{fee}</code>. Tự lưu khi gõ.</div>
+    
     ${TPL.map((t, i) => `<div class="tpl"><div class="btnrow"><input type="text" class="tname" data-tn="${i}" value="${esc(t.name)}"><button class="link faint" data-pa="deltpl" data-i="${i}">Xóa</button></div>
       <div class="tcols"><div><div class="tl">English</div><input type="text" data-tf="${i}|en|s" value="${esc(t.en.s)}"><textarea data-tf="${i}|en|b">${esc(t.en.b)}</textarea></div>
       <div><div class="tl">Tiếng Việt</div><input type="text" data-tf="${i}|vn|s" value="${esc(t.vn.s)}"><textarea data-tf="${i}|vn|b">${esc(t.vn.b)}</textarea></div></div></div>`).join('')}`;
@@ -662,7 +662,7 @@ function newsHtml() {
   if (!SN) { SN = {}; ['payroll', 'tax'].forEach((f) => api('GET', '/news?feed=' + f + '&all=1').then((d) => { SN[f] = d; if (setTab === 'news' && CUR.r === 'settings') { render.keep = true; render(); } }).catch(failT)); }
   const dt = (x) => x ? new Date(x).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', month: '2-digit', day: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—';
   return `<div class="rules-top"><h2>News · tự cập nhật</h2></div>
-  <div class="hint" style="margin-bottom:12px">Lấy tiêu đề từ trang chính thức (không dùng AI). Lỗi khi lấy → giữ tin cũ. Bỏ tick “Hiện” để ẩn 1 tin.</div>
+  
   ${['payroll', 'tax'].map((f) => { const d = SN[f]; const fd = d && d.feed; const [where, src, every] = FEEDN[f];
     return `<div class="fyear"><div class="fyh"><h2>${where}</h2><span class="muted small">${src} · ${every}</span><button class="btn small primary" data-pa="pull" data-f2="${f}" style="margin-left:auto">Pull now</button></div>
       <div class="muted small">Lần cuối: ${dt(fd && fd.last_run)}${fd && fd.last_error ? ` · <span class="late">${esc(fd.last_error)}</span>` : ''}</div>
@@ -671,7 +671,7 @@ function newsHtml() {
 function importHtml() {
   const st = SI && SI.stats;
   return `<h2 style="border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:12px">Import from Google Sheet</h2>
-  <div class="hint" style="margin-bottom:12px"><b>Không cần dùng</b>: dữ liệu đã có sẵn từ <code>sql/11-v20-payroll-data.sql</code>. Chỉ dùng khi muốn nạp lại toàn bộ từ Google Sheet (File › Download › .xlsx) – sẽ <b>thay toàn bộ</b> dữ liệu payroll đang có.</div>
+  <div class="hint" style="margin-bottom:12px">Nạp lại từ Google Sheet sẽ <b>ghi đè</b> dữ liệu Payroll hiện có.</div>
   <div class="btnrow"><input type="file" id="prfile" accept=".xlsx"><button class="btn" data-pa="impprev">Xem trước</button></div>
   ${SI && SI.busy ? '<div class="muted" style="margin-top:12px">Đang đọc file…</div>' : ''}
   ${st ? `<table class="t" style="max-width:760px;margin-top:14px"><tbody>
@@ -713,5 +713,5 @@ function SET_CHANGE(e) {
 const _st0 = (st) => { if (st === 'news') SN = null; if (st === 'trash') TRASH = null; };
 document.addEventListener('click', (e) => { const s = e.target.closest && e.target.closest('.pay19 [data-st]'); if (s) _st0(s.dataset.st); }, true);
 
-return { render: () => render(), shell: () => shell(), go, sub: () => CUR.r, reload: () => load() };
+return { render: () => render(), shell: () => shell(), go, sub: () => CUR.r, route: () => CUR.r + (CUR.id ? "/" + CUR.id : ""), reload: () => load() };
 })();

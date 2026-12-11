@@ -126,8 +126,8 @@ openCustomize=function(id){
     m.innerHTML='<div class="modal"><div class="box cz"><h3>Sửa banner · '+esc(s.name)+'</h3>'+
       '<div class="czav"><div id="czPrev">'+prev()+'</div><div class="czr"><div class="seg2">'+[["emo","Mặt cười"],["img","Hình / GIF"],["letter","Chữ cái"]].map(function(x){return '<button type="button" data-avt="'+x[0]+'" class="'+(tab===x[0]?'on':'')+'">'+x[1]+'</button>'}).join("")+'</div>'+
       (tab==="emo"?'<div class="emog">'+AV_EMO.map(function(e){var on=(pending&&pending.t==="emo"&&pending.v===e)||(!pending&&cur&&cur.t==="emo"&&cur.v===e);return '<button type="button" data-emo="'+e+'" class="'+(on?'on':'')+'">'+e+'</button>'}).join("")+'</div>':'')+
-      (tab==="img"?'<div class="czimg"><input type="file" id="czFile" accept="image/png,image/jpeg,image/webp,image/gif"><div class="muted small">Hình lớn cỡ nào cũng được, tự nén lại. GIF lớn hơn 2MB tự thu nhỏ, vẫn giữ chuyển động.</div><div class="small" id="czMsg"></div></div>':'')+
-      (tab==="letter"?'<div class="muted small" style="margin-top:6px">Chữ cái đầu của tên trong vòng tròn màu của tab.</div>':'')+
+      (tab==="img"?'<div class="czimg"><input type="file" id="czFile" accept="image/png,image/jpeg,image/webp,image/gif"><div class="small" id="czMsg"></div></div>':'')+
+      (tab==="letter"?'':'')+
       '</div></div><div class="f"><label>Tiêu đề</label><input type="text" id="ct" value="'+esc(t.title)+'">'+
       '<label>Lời nhắn</label><input type="text" id="cg" value="'+esc(t.tag)+'" placeholder="Tùy chọn · hiện dưới câu quote">'+
       '<label>Font tiêu đề</label><select id="cf">'+FONTS.map(function(f){return '<option'+(f===t.font?' selected':'')+' style="font-family:\''+f+'\'">'+f+'</option>'}).join("")+'</select>'+
@@ -221,7 +221,7 @@ phoneAppt=function(){
     return '<button class="dc'+(x===d?' on':'')+(closed?' cl':'')+(x===td?' td':'')+'" data-d="'+x+'"><b>'+DLBL[w]+'</b><small>'+md(x)+'</small></button>'}).join("")+'</div>';
   if(!S.bkWeeks[S.weekStart])h+='<div class="muted small" style="padding:2px 2px 6px">đang tải…</div>';
   if(ci)return h+'<div class="dayoff">'+esc(ci.label)+'</div>';
-  if(!S.hours[wd])h+='<div class="muted small" style="padding:0 2px 6px">Ngày này office đóng cửa (vẫn đặt được).</div>';
+  if(!S.hours[wd])h+='';
   var cov=coverMap(who,d);
   h+='<div class="slots">';
   slots.forEach(function(sl,si){var key=who+"|"+d+"|"+hm(sl),bk=S.bookings[key];

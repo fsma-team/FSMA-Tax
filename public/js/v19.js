@@ -349,10 +349,10 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){var
 function openTheme(){
   var m=$("#modalHost"),pick={theme:V19.theme(),food:S.me.food||"",zodiac:S.me.zodiac||""};
   function draw(){
-    m.innerHTML='<div class="modal"><div class="box th19"><h3>🎨 Theme của bạn</h3><div class="muted small" style="margin-bottom:8px">Chỉ đổi giao diện của bạn. Người khác vẫn thấy theme của họ.</div>'+
+    m.innerHTML='<div class="modal"><div class="box th19"><h3>🎨 Theme của bạn</h3>'+
       '<div class="thg19">'+V19.THEMES.map(function(t){return '<button type="button" class="thc19'+(pick.theme===t[0]?' on':'')+'" data-th="'+t[0]+'" data-style="'+t[0]+'"><span class="thp">'+V19.bannerDeco(t[0])+'</span><b>'+t[1]+'</b></button>'}).join("")+'</div>'+
-      '<h4>Món ruột <small class="muted">· hiện kế bên Hello</small></h4><div class="fdg19">'+Object.keys(V19.FOOD).map(function(k){return '<button type="button" class="'+(pick.food===k?'on':'')+'" data-fd="'+k+'" title="'+esc(V19.FOOD[k].n)+'">'+V19.foodSvg(k,34)+'<small>'+esc(V19.FOOD[k].n)+'</small></button>'}).join("")+'<button type="button" class="none'+(pick.food?'':' on')+'" data-fd="">Không có</button></div>'+
-      '<h4>Cung hoàng đạo <small class="muted">· dùng cho lá bài tarot ở theme Gen-Z</small></h4><div class="zdg19">'+Object.keys(V19.ZOD).map(function(k){return '<button type="button" class="'+(pick.zodiac===k?'on':'')+'" data-zd="'+k+'"><span>'+V19.ZOD[k][0]+'︎</span>'+V19.ZOD[k][1]+'</button>'}).join("")+'</div>'+
+      '<h4>Món ruột </h4><div class="fdg19">'+Object.keys(V19.FOOD).map(function(k){return '<button type="button" class="'+(pick.food===k?'on':'')+'" data-fd="'+k+'" title="'+esc(V19.FOOD[k].n)+'">'+V19.foodSvg(k,34)+'<small>'+esc(V19.FOOD[k].n)+'</small></button>'}).join("")+'<button type="button" class="none'+(pick.food?'':' on')+'" data-fd="">Không có</button></div>'+
+      '<h4>Cung hoàng đạo </h4><div class="zdg19">'+Object.keys(V19.ZOD).map(function(k){return '<button type="button" class="'+(pick.zodiac===k?'on':'')+'" data-zd="'+k+'"><span>'+V19.ZOD[k][0]+'︎</span>'+V19.ZOD[k][1]+'</button>'}).join("")+'</div>'+
       '<div class="err" id="thErr"></div><div class="row-end"><button class="btn" id="thC">Hủy</button><button class="btn pri" id="thS">Lưu</button></div></div></div>';
     m.firstChild.onclick=function(e){if(e.target===m.firstChild){m.innerHTML="";return}var b=e.target.closest("[data-th],[data-fd],[data-zd]");if(!b)return;
       if(b.hasAttribute("data-th"))pick.theme=b.getAttribute("data-th");if(b.hasAttribute("data-fd"))pick.food=b.getAttribute("data-fd");if(b.hasAttribute("data-zd"))pick.zodiac=b.getAttribute("data-zd");draw()};
@@ -392,7 +392,7 @@ pageAppt=function(){
   if(who!=="Work Schedule")h+='<span style="width:16px"></span><button class="btn" id="pw">‹ Tuần trước</button><b>'+md(S.weekStart)+' – '+md(days[6])+'/'+days[6].slice(0,4)+'</b><button class="btn" id="nw">Tuần sau ›</button>'+(S.bkWeeks[S.weekStart]?'':'<span class="muted small">đang tải…</span>');
   h+='</div>';
   if(who==="Work Schedule")return wrapFont(h+pageSchedule());
-  h+='<div class="legend19">'+(who==="Office"?'(Preparer) Client (số files), phone ở dòng dưới · ':'')+'tên <u>gạch dưới</u> = có ghi chú (rê chuột để xem) · <span class="bizdot19"></span> Business · ngày đã qua bị làm mờ · ô xám = ngoài giờ · kéo hẹn sang ô khác để dời'+(who!=="Office"?' · <b>rê lên hẹn rồi kéo vạch ở cạnh dưới để kéo dài</b>':'')+'</div>';
+  h+='';
   var slots=slotsFor(who),skip={};
   h+='<div class="wrap"><table class="week w19"><tr><th class="tcol"></th>'+days.map(function(d,i){var ci=colInfo(who,d);skip[d]=0;return '<th class="'+(ci?'blk':'')+(d<td?' past':'')+'">'+names[i]+'<small>'+md(d)+'</small></th>'}).join("")+'</tr>';
   slots.forEach(function(sl,si){h+='<tr data-si="'+si+'" class="'+(sl%60?'half':'')+'"><td class="t">'+hm(sl)+'</td>';
@@ -416,8 +416,8 @@ openBooking=function(k,p){
     '<label>Phone <span class="req">*</span></label><input type="text" id="bp" value="'+esc(b.p)+'" placeholder="714-000-0000">'+
     '<label>Files <span class="req">*</span></label><input type="number" id="bf" min="1" value="'+esc(b.f)+'" placeholder="1">'+
     (off?'<label>Preparer</label><select id="bs"><option value="">(optional)</option>'+S.prep.map(function(o){var ok=availPrep(o,p[1],p[2]);return '<option value="'+esc(o)+'"'+(o===b.s?' selected':'')+(ok?'':' class="dim" style="color:#aaa"')+'>'+esc(o)+'</option>'}).join("")+'</select>':'')+
-    '<label>Notes</label><input type="text" id="bnote" value="'+esc(b.note)+'" placeholder="(optional) · có ghi chú thì tên được gạch dưới">'+
-    '<label class="bizl" id="bbizL"></label><label class="chk biz19" id="bbizR"><input type="checkbox" id="bbiz"'+(b.biz?' checked':'')+'> <b>Business?</b> <span class="muted small">ô hẹn sẽ màu vàng</span></label>'+
+    '<label>Notes</label><input type="text" id="bnote" value="'+esc(b.note)+'" placeholder="(optional)">'+
+    '<label class="bizl" id="bbizL"></label><label class="chk biz19" id="bbizR"><input type="checkbox" id="bbiz"'+(b.biz?' checked':'')+'> <b>Business?</b> </label>'+
     (smsOn()?'<label></label><label class="chk"><input type="checkbox" id="bsms"'+(b.sms===false?'':' checked')+'> Text cho khách</label>':'')+
     (ex?'<label>Date</label><input type="date" id="bdt" value="'+p[1]+'"><label>Time</label><select id="btm">'+slotsFor(p[0]).map(function(x){return '<option'+(hm(x)===p[2]?' selected':'')+'>'+hm(x)+'</option>'}).join("")+'</select>':'')+
     '</div><div class="dup19" id="bdup" hidden></div>'+(ex&&b.tk?'<div class="smsh" id="bsmsh"></div>':'')+'<div class="err" id="berr"></div><div class="row-end">'+(ex?'<button class="btn del" id="bdel">Xóa hẹn</button><span style="flex:1"></span>':'')+'<button class="btn" id="bc">Hủy</button><button class="btn pri" id="bsv">Lưu</button></div></div></div>';
@@ -532,22 +532,22 @@ function rdCompare19(R){
 function recDaily19(ys){
   var R=rdData19(ys),h='<div class="rdbar19"><span class="lbl">Xem</span>'+[["both","Khách + Income"],["c","Khách"],["inc","Income"]].map(function(x){return '<button class="btn sm'+(S.rdM===x[0]?' on':'')+'" data-rdm="'+x[0]+'">'+x[1]+'</button>'}).join("")+
     '<span class="sep"></span><label class="chk"><input type="checkbox" id="rdNoP"'+(S.rdNoPeter?' checked':'')+'> Không tính Peter</label>'+
-    '<label class="chk"><input type="checkbox" id="rdNow"'+(S.rdNow?' checked':'')+'> Thêm mùa này ('+R.NOW+')</label><span class="muted small">Bấm tiêu đề cột để sắp xếp</span></div>';
+    '<label class="chk"><input type="checkbox" id="rdNow"'+(S.rdNow?' checked':'')+'> Thêm mùa này ('+R.NOW+')</label></div>';
   if(!R.ys.length)return h+'<div class="muted">Không có ngày nào trong khoảng này.</div>';
   var order=R.ys.slice().sort(function(a,b){return b-a});
   if(R.ys.length>1)h+='<h3 class="rdh19">So sánh các năm <small>chỉ Tổng ngày</small></h3>'+rdCompare19(R);
   order.forEach(function(y){h+='<h3 class="rdh19">'+y+' <small>'+(y===R.NOW&&R.cur?'mùa này · ':'')+'nộp '+(y+1)+' · theo preparer</small></h3>'+rdYear19(R,y)});
-  h+='<div class="muted small" style="margin-top:6px">● = 3 ngày đông nhất / income cao nhất (cột Tổng ngày) · Thứ 7 / CN màu cam · – = không có hồ sơ · Income = tổng tiền trong ngày, đã trừ Refund, không tính Tips'+(S.rdNoPeter?' · không tính Peter':'')+'.</div>';
+  h+='';
   return h;
 }
 pageRecords=function(){
   var ys=S.recYears.slice().sort(function(a,b){return b-a}),h='';
-  h+='<div class="page-head"><div><h1>Records</h1><div class="sub">Các mùa thuế cũ · chỉ Admin thấy</div></div></div>';
+  h+='<div class="page-head"><div><h1>Records</h1></div></div>';
   h+='<div class="rec-bar"><div><span class="lbl">Năm</span>'+REC_YEARS.map(function(y){return '<button class="btn'+(ys.length===1&&ys[0]===y?' on':'')+'" data-ry="'+y+'">'+y+'</button> '}).join("")+'<button class="btn'+(ys.length>1?' on':'')+'" id="ryAll">Chọn hết</button></div></div>';
   h+=recFilterBar19();
   h+='<div class="sub-tabs">'+[["summary","Summary"],["report","Report"],["prep","Preparers"],["daily","Theo ngày"],["clients","Clients"]].map(function(x){return '<button class="btn'+(S.recSub===x[0]?' on':'')+'" data-rs="'+x[0]+'">'+x[1]+'</button>'}).join("")+'<span class="muted small" style="margin-left:10px">'+(ys.length>1?'Tất cả '+ys.slice().sort().join(", "):ys[0]+' · nộp trong '+(ys[0]+1))+'</span></div>';
   h+=S.recSub==="summary"?recSummary(ys):S.recSub==="report"?recReport(ys):S.recSub==="prep"?recPrep(ys):S.recSub==="daily"?recDaily19(ys):recClients(ys);
-  h+='<div class="muted small" style="margin-top:6px">Năm 2025 = khai thuế năm 2025, nộp trong 2026 (tương tự các năm khác) · Records chỉ có số tổng theo ngày và preparer · Năm nào tab không ghi Status thì EF, Accepted, Others hiện –.</div>';
+  h+='';
   return h;
 };
 loadRecClients=function(ys){

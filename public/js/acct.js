@@ -56,8 +56,8 @@ function pageCash(){
   var h='<div class="ctl-row"><button class="btn sm" id="cdPrev">‹</button><input type="date" id="cashDay" value="'+day+'"><button class="btn sm" id="cdNext">›</button><button class="btn sm" id="cdToday">Hôm nay</button></div>';
   var tabs=cashTabs();
   tabs.forEach(function(t){var x=E[t.dbId]||z4(),rec=cashRec(day,t.dbId);if(selfKeep(t))return;if(x.cash&&!(rec&&rec.received!=null))pending.push(shortOf(t))});
-  h+='<div class="lockbar">'+(L?'<span class="pill">🔒 Locked '+fmtTs(L.at)+(L.by?' · '+esc(L.by):'')+'</span><button class="btn sm" id="cUnlock">Unlock</button><span class="muted small">Thêm / sửa / xóa hồ sơ của ngày này sẽ tính qua ngày '+md(addDays(day,1))+' (hoặc ngày đầu tiên chưa Lock).</span>'
-    :'<span class="pill r">Chưa Lock</span><button class="btn pri sm" id="cLock">Lock day</button><span class="muted small">'+(pending.length?esc(pending.join(", "))+' chưa nhập Thực nhận · ':'')+'Lock xong, hồ sơ thêm / sửa sau đó tính qua ngày hôm sau.</span>')+'</div>';
+  h+='<div class="lockbar">'+(L?'<span class="pill">🔒 Locked '+fmtTs(L.at)+(L.by?' · '+esc(L.by):'')+'</span><button class="btn sm" id="cUnlock">Unlock</button>'
+    :'<span class="pill r">Chưa Lock</span><button class="btn pri sm" id="cLock">Lock day</button>'+(pending.length?'<span class="muted small">'+esc(pending.join(", "))+' chưa nhập Thực nhận</span>':''))+'</div>';
   var carriesIn=M.carries.filter(function(c){return c.to===day});
   if(isPhone()){
     h+='<div class="ccards">';
@@ -82,7 +82,7 @@ function pageCash(){
     h+='<tr class="tot" id="cashTot"><td>Phải nộp</td><td class="n">'+T.n+'</td><td class="n">'+money(T.cash)+'</td><td class="n">'+money(T.check)+'</td><td class="n">'+money(T.zl)+'</td><td class="n">'+money(got)+'</td><td class="n">'+(dt===0?'<span class="ok">0</span>':'<span class="bad">'+money(dt)+'</span>')+'</td><td colspan="2"></td></tr>';
     h+='<tr class="tot2"><td>Cả office</td><td class="n">'+TO.n+'</td><td class="n">'+money(TO.cash)+'</td><td class="n">'+money(TO.check)+'</td><td class="n">'+money(TO.zl)+'</td><td colspan="4" class="muted small">gồm cả người tự giữ tiền</td></tr></table></div>';
   }
-  h+='<div class="muted small" style="margin-top:6px">Gõ số vào Cash thực nhận = đã nhận. Online chỉ tính khi đã tick Paid, theo ngày Paid. Người tự giữ tiền (Peter) không phải nộp, chỉ tính vào Cả office.</div>';
+  h+='';
   // history
   var days={};Object.keys(M.recs).forEach(function(d){days[d]=1});(S.acct.cash||[]).forEach(function(c){days[c.day]=1});Object.keys(M.lm).forEach(function(d){days[d]=1});M.carries.forEach(function(c){days[c.to]=1});
   var list=Object.keys(days).filter(function(d){return d!==day&&d<=addDays(todayISO(),1)}).sort().reverse().slice(0,60);
@@ -148,7 +148,7 @@ function pagePay(){
       '<td class="n"><input type="number" step="0.01" min="0" data-pf="bonus" value="'+numOrBlank(r.bonus)+'"></td>'+
       '<td class="n ptot">'+(tot?money(tot):"")+'</td><td><input type="text" data-pf="note" value="'+esc(r.note||"")+'"></td></tr>'});
   h+='<tr class="tot" id="payTot"><td>Tổng</td><td class="n">'+H+'</td><td class="n">'+money(W)+'</td><td class="n">'+money(B)+'</td><td class="n">'+money(W+B)+'</td><td></td></tr></table></div>';
-  h+='<div class="muted small" style="margin-top:6px">Gõ Hours thì Wages tự tính = Rate × 80 giờ đầu + Rate × 1.5 × giờ trên 80 (OT); sửa tay được. Bấm tên nhân viên để sửa Rate.</div>';
+  h+='';
   h+='<div id="empBox">'+(S.payEdit?empBox(S.payEdit):'')+'</div><p><button class="btn sm" id="addEmp">+ Thêm nhân viên</button></p>';
   return h;
 }
@@ -185,7 +185,7 @@ function bindEmp(){var box=$("#empBox .empbox");if(!box)return;var id=S.payEdit,
     api("PATCH","/pay/staff/"+id,body).then(function(r){Object.assign(st,r);toast("Đã lưu");if(f!=="rate")render()}).catch(fail)}}
 
 function pageAcct(){
-  var h='<div class="page-head"><div><h1>Accounting</h1><div class="sub">Chỉ Admin thấy</div></div></div>';
+  var h='<div class="page-head"><div><h1>Accounting</h1></div></div>';
   h+='<div class="sub-tabs"><button class="btn'+(S.acctSub==="cash"?' on':'')+'" data-asub="cash">Cash cuối ngày</button><button class="btn'+(S.acctSub==="pay"?' on':'')+'" data-asub="pay">Lương</button></div>';
   if(!S.acct){loadAcct();return h+'<div class="muted">Đang tải…</div>'}
   return h+(S.acctSub==="cash"?pageCash():pagePay());
@@ -202,7 +202,7 @@ function pageRepStaff(){
   if(!S.acct){loadAcct();return '<div class="muted">Đang tải…</div>'}
   var A=S.acct,ps=S.repPer==="all"?A.periods:A.periods.filter(function(p){return String(p.id)===String(S.repPer)});
   var h='<div class="ctl-row"><label>Period <select id="repPer"><option value="all"'+(S.repPer==="all"?' selected':'')+'>Cả mùa (tất cả period)</option>'+A.periods.slice().reverse().map(function(p){return '<option value="'+p.id+'"'+(String(p.id)===String(S.repPer)?' selected':'')+'>'+perLabel(p)+'</option>'}).join("")+'</select></label>'+
-    '<span class="muted small">Giờ làm lấy từ Accounting &gt; Lương; Clients / Income lấy từ tab hồ sơ trong các ngày của period.</span></div>';
+    '</div>';
   if(!ps.length)return h+'<div class="muted">Chưa có period nào trong Accounting &gt; Lương.</div>';
   var weeks=ps.reduce(function(a,p){return a+daysBetween(p.start,p.end)},0)/7;
   var inP=function(d){return ps.some(function(p){return d>=p.start&&d<=p.end})};
@@ -218,7 +218,7 @@ function pageRepStaff(){
     groups.map(function(g){T.hrs+=g.hrs;T.paid+=g.paid;if(g.cl!=null){T.cl+=g.cl;T.inc+=g.inc}var ip=g.inc!=null&&g.hrs?g.inc/g.hrs:null;
       return '<tr><td>'+esc(g.names.join(" + "))+'</td><td class="n">'+g.hrs+'</td><td class="n">'+(weeks?(g.hrs/weeks).toFixed(1):"–")+'</td><td class="n">'+(g.cl==null?"–":g.cl)+'</td><td class="n">'+(g.cl==null||!g.hrs?"–":(g.cl/g.hrs).toFixed(2))+'</td><td class="n">'+(g.inc==null?"–":money(g.inc))+'</td><td class="n"><b>'+(ip==null?"–":fmt2(ip))+'</b></td><td>'+(ip==null?"":'<div class="bar" style="width:'+Math.max(0,Math.round(ip/mx*100))+'%"></div>')+'</td><td class="n">'+money(g.paid)+'</td><td class="n">'+(g.inc&&g.paid?Math.round(g.paid/g.inc*100)+"%":"–")+'</td></tr>'}).join("")+
     '<tr class="tot"><td>Office</td><td class="n">'+T.hrs+'</td><td class="n">'+(weeks?(T.hrs/weeks).toFixed(1):"–")+'</td><td class="n">'+T.cl+'</td><td class="n">'+(T.hrs?(T.cl/T.hrs).toFixed(2):"–")+'</td><td class="n">'+money(T.inc)+'</td><td class="n"><b>'+(T.hrs?fmt2(T.inc/T.hrs):"–")+'</b></td><td></td><td class="n">'+money(T.paid)+'</td><td class="n">'+(T.inc?Math.round(T.paid/T.inc*100)+"%":"–")+'</td></tr></table></div>';
-  h+='<div class="muted small" style="margin-top:6px">Người dùng chung 1 tab (ví dụ Ngọc + Nina) được gộp 1 dòng. Người không có tab hồ sơ (Nhi, Trang) chỉ có giờ và lương. Đổi tab cho từng người ở Accounting &gt; Lương (bấm tên). Giờ / tuần = Giờ làm ÷ số tuần của period. Office Income chỉ tính các tab có người làm trong bảng này.</div>';
+  h+='';
   return h;
 }
 function bindRepStaff(){var s=$("#repPer");if(s)s.onchange=function(){S.repPer=this.value;render()}}

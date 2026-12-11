@@ -8,7 +8,10 @@ import {
 import * as PR from '../lib/pr.mjs';
 import { getNews, pullFeed } from '../lib/news.mjs';
 import { SCHEMA_V20 } from '../lib/schema20.mjs';
-import { smsCfg, checkSms, fill, fmtDay, fmtDayLong, fmtHour, linkOf, linkData, newBookToken, laNow, inSeason, queueSms, sendOne, sendAtFor, shortName, siteUrl } from '../lib/sms.mjs';
+import { SCHEMA_V24 } from '../lib/schema24.mjs'; // v24
+import * as PUB from '../lib/pub.mjs';
+import * as MFA from '../lib/mfa.mjs';
+import { smsCfg, checkSms, fill, fmtDay, fmtHour, linkOf, linkData, newBookToken, laNow, inSeason, queueSms, sendOne, sendAtFor, shortName, siteUrl } from '../lib/sms.mjs';
 
 const STATUS = ['', 'E-file', 'Accepted', 'Rejected', 'Hold', 'Paper Mailed', 'Refund'];
 const METHODS = ['Cash', 'Check', 'Zelle', 'Venmo'];
@@ -175,6 +178,7 @@ function ensureSchema() {
     await sql.unsafe(`create table if not exists pr_rep_mode (business_id int not null references pr_businesses(id) on delete cascade, year int not null,
       q smallint not null check (q between 1 and 4), mode char(1) not null check (mode in ('M','Q')), primary key (business_id, year, q));
       alter table pr_rep_mode enable row level security;`);
+    await sql.unsafe(SCHEMA_V24); // v24
   })().catch((e) => { console.error('schema', e); _schema = null; });
   return _schema;
 }
@@ -212,8 +216,10 @@ async function login(req) {
     if (r.failed_count === 0) throw new HttpError(423, 'Too many wrong tries. Account locked for a while. An admin can unlock it.');
     throw new HttpError(401, `Wrong username or password (${5 - r.failed_count} tries left)`);
   }
-  await sql`update users set failed_count=0, lock_level=0, lock_until=null, last_login_at=now() where id=${u.id}`;
+  await sql`update users set failed_count=0, lock_level=0, lock_until=null where id=${u.id}`;
   await sql`delete from sessions where expires_at < now() or last_seen < now() - interval '1 day'`;
+  if (MFA.mfaRequired(u) && !(await MFA.isTrusted(req, u.id))) return json(await MFA.newTicket(u.id)); // v24: passkey step
+  await sql`update users set last_login_at=now() where id=${u.id}`;
   const sess = await createSession(u.id);
   return json({ ok: true }, 200, { 'set-cookie': cookieHeader(sess.token, sess.maxAge) });
 }
@@ -239,6 +245,7 @@ async function changePassword(user, body) {
   const h = await bcrypt.hash(nw, 10);
   await sql`update users set pw_hash=${h}, must_change=false where id=${user.id}`;
   await sql`delete from sessions where user_id=${user.id} and token_hash<>${user.token_hash}`;
+  await MFA.forgetDevices(user.id); // v24
   return { ok: true };
 }
 
@@ -567,6 +574,7 @@ async function resetUser(user, id) {
   const [u] = await sql`update users set pw_hash=${h}, must_change=true, failed_count=0, lock_level=0, lock_until=null where id=${id} returning *`;
   if (!u) throw new HttpError(404, 'User not found');
   await sql`delete from sessions where user_id=${id}`;
+  await MFA.forgetDevices(id); // v24
   return userOut(u);
 }
 async function unlockUser(user, id) {
@@ -591,7 +599,7 @@ async function delBlackout(user, id) {
 }
 
 // ---------- bookings ----------
-const bookOut = (b) => ({ id: Number(b.id), cal: b.cal, date: b.day, slot: b.slot, span: b.span, n: b.client, p: b.phone, f: b.files, s: b.preparer, note: b.note, sms: b.sms !== false, tk: b.token || '', biz: !!b.biz });
+const bookOut = (b) => ({ id: Number(b.id), cal: b.cal, date: b.day, slot: b.slot, span: b.span, n: b.client, p: b.phone, f: b.files, s: b.preparer, note: b.note, sms: b.sms !== false, tk: b.token || '', biz: !!b.biz, em: b.email || '' });
 
 // v17: customer link + text message after a booking is saved / moved / cancelled
 async function linkUpsert(sql, b, status) {
@@ -664,15 +672,16 @@ async function saveBooking(user, body) {
       for (let i = oi; i < oi + o.span; i++) if (mine.has(i)) throw new HttpError(400, 'Không đủ chỗ ở khung giờ đó.');
     }
     if (old) { [prev] = await t`select * from bookings where cal=${old.cal} and day=${old.day} and slot=${old.slot}`; }
+    if (old && !prev) throw new HttpError(409, 'Hẹn này vừa bị hủy hoặc đã đổi. Tải lại trang rồi thử lại.'); // v24
     if (old) await t`delete from bookings where cal=${old.cal} and day=${old.day} and slot=${old.slot}`;
     const moved = !prev || prev.cal !== cal || prev.day !== day || prev.slot !== slot;
     const token = prev?.token || newBookToken();
     const sms = body.sms === undefined ? (prev ? prev.sms : true) : bool(body.sms);
     const schedAt = moved ? new Date() : prev.sched_at;
-    const [b] = await t`insert into bookings (cal,day,slot,span,client,phone,files,preparer,note,created_by,token,sms,sched_at,biz)
-      values (${cal},${day},${slot},${span},${client},${phone},${files},${prep},${note},${user.display_name},${token},${sms},${schedAt},${biz})
+    const [b] = await t`insert into bookings (cal,day,slot,span,client,phone,files,preparer,note,created_by,token,sms,sched_at,biz,email)
+      values (${cal},${day},${slot},${span},${client},${phone},${files},${prep},${note},${prev?.created_by || user.display_name},${token},${sms},${schedAt},${biz},${prev?.email || ''})
       on conflict (cal,day,slot) do update set span=excluded.span, client=excluded.client, phone=excluded.phone, files=excluded.files,
-        preparer=excluded.preparer, note=excluded.note, updated_at=now(), token=excluded.token, sms=excluded.sms, sched_at=excluded.sched_at, biz=excluded.biz
+        preparer=excluded.preparer, note=excluded.note, updated_at=now(), token=excluded.token, sms=excluded.sms, sched_at=excluded.sched_at, biz=excluded.biz, email=excluded.email
       returning *`;
     return { b, moved };
   });
@@ -699,35 +708,6 @@ async function deleteBooking(user, url) {
   return { ok: true, smsRes };
 }
 
-// ---------- v17: customer page (no login) ----------
-function hoursLines(p) {
-  if (!p) return [];
-  return [`Mon–Fri ${p.hours_week || '—'}`, `Sat ${p.hours_sat || 'closed'}`, `Sun ${p.hours_sun || 'closed'}`];
-}
-async function publicBooking(token, ics) {
-  if (!/^[A-Za-z0-9]{6,20}$/.test(token)) throw new HttpError(404, 'Not found');
-  const sql = db();
-  const [l] = await sql`select *, appt_at < now() - interval '7 days' as expired from booking_links where token=${token}`;
-  if (!l) throw new HttpError(404, 'Not found');
-  const cfg = smsCfg(await getSettings(sql));
-  if (l.expired) return { expired: true, business: cfg.business, phone: cfg.phone, email: cfg.email };
-  const d = l.data;
-  const [p] = await sql`select * from sched_periods where ${d.day} between start_date and end_date order by start_date limit 1`;
-  if (ics) {
-    const st = new Date(l.appt_at); const en = new Date(st.getTime() + 60 * 60000);
-    const z = (x) => x.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-    const esc2 = (x) => String(x).replace(/[\\;,]/g, (c) => '\\' + c);
-    const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//First Source//Tax//EN', 'BEGIN:VEVENT', `UID:${token}@tax.fsma.team`, `DTSTAMP:${z(new Date())}`,
-      `DTSTART:${z(st)}`, `DTEND:${z(en)}`, `SUMMARY:${esc2(cfg.business + ' - tax appointment')}`, `LOCATION:${esc2(cfg.address)}`,
-      `DESCRIPTION:${esc2('Questions: ' + cfg.phone + ' / ' + cfg.email)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
-    return new Response(body, { status: 200, headers: { 'content-type': 'text/calendar; charset=utf-8', 'content-disposition': `attachment; filename="appointment.ics"`, 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
-  }
-  return {
-    status: l.status, business: cfg.business, phone: cfg.phone, email: cfg.email, address: cfg.address, bring: cfg.bring,
-    name: d.name, day: d.day, date: fmtDayLong(d.day), hour: fmtHour(d.slot), with: d.with || '', files: d.files, hours: hoursLines(p),
-  };
-}
-
 // ---------- v17: text message log / test (Admin) ----------
 async function smsLog(user, url) {
   const sql = db();
@@ -743,9 +723,9 @@ async function smsTest(user, body) {
   requireAdmin(user);
   const sql = db();
   const cfg = smsCfg(await getSettings(sql));
-  const kind = ['created', 'updated', 'cancelled', 'reminder'].includes(body.kind) ? body.kind : 'created';
+  const kind = ['created', 'updated', 'cancelled', 'reminder', 'thanks'].includes(body.kind) ? body.kind : 'created';
   const day = laNow().date;
-  const text = fill(cfg[kind].text, { business: cfg.business, date: fmtDay(day), hour: fmtHour('10:00'), link: siteUrl() + '/b/TEST', name: 'Test', preparer: '' });
+  const text = fill(cfg[kind].text, { business: cfg.business, date: fmtDay(day), hour: fmtHour('10:00'), link: siteUrl() + '/b/TEST', review: cfg.review || 'https://g.page/r/YOUR-REVIEW-LINK', name: 'Test', preparer: '' });
   const q = await queueSms(sql, { token: null, kind: 'test', phone: body.phone, body: text, by: user.display_name });
   if (!q || q.skipped) throw new HttpError(400, 'Số điện thoại không đúng (cần 10 số)');
   const r = await sendOne(sql, q.id);
@@ -1168,6 +1148,15 @@ const routes = [
   }],
   ['POST', '/blackouts', (x) => addBlackout(x.user, x.body)],
   ['DELETE', '/blackouts/:id', (x) => delBlackout(x.user, x.id)],
+  // v24
+  ['GET', '/changes', () => PUB.listChanges()],
+  ['GET', '/changes/history', (x) => PUB.bookingHistory(String(x.url.searchParams.get('token') || ''))],
+  ['POST', '/changes/:id/seen', (x) => PUB.markSeen(x.user, x.id)],
+  ['GET', '/my/mfa', (x) => { requireAdmin(x.user); return MFA.myMfa(x.user); }],
+  ['POST', '/my/mfa/add/options', (x) => { requireAdmin(x.user); return MFA.addOptions(x.req, x.user); }],
+  ['POST', '/my/mfa/add', (x) => { requireAdmin(x.user); return MFA.addPasskey(x.req, x.user, x.body); }],
+  ['POST', '/my/mfa/codes', async (x) => { requireAdmin(x.user); return { codes: await MFA.makeCodes(x.user.id) }; }],
+  ['POST', '/users/:id/mfa-reset', (x) => { requireAdmin(x.user); return MFA.resetMfa(x.user, x.id); }],
   ['GET', '/bookings', (x) => listBookings(x.url)],
   ['POST', '/bookings/save', (x) => saveBooking(x.user, x.body)],
   ['DELETE', '/bookings', (x) => deleteBooking(x.user, x.url)],
@@ -1237,8 +1226,15 @@ export default async function handler(req) {
     await ensureSchema();
     if (path === '/login' && req.method === 'POST') return await login(req);
     if (path === '/health' && req.method === 'GET') return await health();
-    const pm = path.match(/^\/public\/b\/([^/]+)(\/ics)?$/);
-    if (pm && req.method === 'GET') { const out = await publicBooking(pm[1], !!pm[2]); return out instanceof Response ? out : json(out, 200, { 'x-robots-tag': 'noindex' }); }
+    const pm = path.match(/^\/public\/b\/([^/]+)(?:\/(ics|edit|cancel|callback))?$/); // v24
+    if (pm) {
+      const robots = { 'x-robots-tag': 'noindex' };
+      if (req.method === 'GET' && !pm[2]) return json(await PUB.publicView(pm[1], getSettings), 200, robots);
+      if (req.method === 'GET' && pm[2] === 'ics') return await PUB.publicIcs(pm[1], getSettings);
+      if (req.method === 'POST' && pm[2] && pm[2] !== 'ics') return json(await PUB.publicAction(pm[1], pm[2], await req.json().catch(() => ({})), { getSettings, linkUpsert, bookingSms }), 200, robots);
+      throw new HttpError(404, 'Not found');
+    }
+    if (/^\/mfa\/(options|register|verify|backup)$/.test(path) && req.method === 'POST') return await MFA.mfaPublic(req, path, await req.json().catch(() => ({}))); // v24
     if (path === '/logout' && req.method === 'POST') {
       try { const u = await requireUser(req); await db()`delete from sessions where token_hash=${u.token_hash}`; } catch { /* already out */ }
       return json({ ok: true }, 200, { 'set-cookie': cookieHeader('x', 0) });
