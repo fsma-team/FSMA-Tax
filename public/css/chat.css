@@ -1,0 +1,1273 @@
+/* ======================= v45 Pub Club Chat (everything under .pc) ======================= */
+.nav .chatn { background: #d9534f; color: #fff; border-radius: 9px; padding: 0 6px; font-weight: 700; opacity: 1; margin-left: 5px; }
+.ann { background: var(--yellow); border-bottom: 1px solid #eadb8c; padding: 7px 24px; display: flex; gap: 12px; align-items: center; justify-content: center; font-size: 13.5px; }
+.ann .atag { background: var(--orange); color: #fff; font-weight: 700; font-size: 11px; border-radius: 3px; padding: 1px 6px; text-transform: uppercase; }
+.ann button { background: #fff; border: 1px solid #d6c56d; border-radius: 3px; padding: 1px 10px; font-size: 12.5px; cursor: pointer; }
+.ann .txt { white-space: pre-wrap; }
+main.page.chatpage { max-width: 1280px; padding: 0; height: var(--chatH, calc(100vh - 140px)); display: flex; flex-direction: column; }
+main.page.chatpage > div { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+body.chat-on .ver { display: none; }
+
+.pc { --me: #dcecfb; --bg2: #f5f7fa; }
+.pc button { font: inherit; cursor: pointer; }
+.pc a { cursor: pointer; }
+.pc a:hover { text-decoration: none; }
+.pc .lock { font-size: 11.5px; color: var(--green-ink); display: inline-flex; gap: 3px; align-items: center; }
+.pc .lock svg { width: 11px; height: 11px; }
+.pc .tagc { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 3px; padding: 0 6px; background: #e8f1fa; color: var(--link); }
+.pc .tagc.off { background: #eee; color: #777; }
+.pc .face { width: 18px; height: 18px; flex: none; display: inline-block; vertical-align: -4px; cursor: pointer; }
+.pc .face.lg { width: 22px; height: 22px; }
+.pc .pic { border-radius: 6px; flex: none; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; overflow: hidden; cursor: pointer; position: relative; }
+.pc .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pc .pic.s26 { width: 26px; height: 26px; font-size: 13px; border-radius: 5px; }
+.pc .pic.s40 { width: 40px; height: 40px; font-size: 20px; }
+.pc .pic.s48 { width: 48px; height: 48px; font-size: 24px; }
+.pc .pic.s96 { width: 96px; height: 96px; font-size: 46px; border-radius: 10px; }
+.pc .pic.s140 { width: 140px; height: 140px; font-size: 66px; border-radius: 12px; }
+/* layout */
+.pc.chat { width: 100%; display: grid; grid-template-columns: 300px minmax(0, 1fr) 280px; flex: 1; min-height: 0; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+.pc .col { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.pc .left { border-right: 1px solid var(--line); }
+.pc .rcol { border-left: 1px solid var(--line); background: var(--bg2); }
+.pc .center { position: relative; }
+.pc .mycard { display: flex; gap: 10px; align-items: center; padding: 10px; border-bottom: 1px solid var(--line2); background: linear-gradient(#f4f8fc, #fff); }
+.pc .mycard .who { font-weight: 700; display: flex; align-items: center; gap: 5px; min-width: 0; }
+.pc .mycard .who .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc .mycard select { border: 1px solid var(--line); border-radius: 4px; padding: 1px 4px; font-size: 12px; height: auto; width: auto; margin-left: auto; }
+.pc .stmsg { width: 100%; border: 1px dashed transparent !important; background: none; padding: 1px 3px !important; font-size: 12.5px !important; color: var(--muted); font-style: italic; height: auto !important; box-shadow: none !important; }
+.pc .stmsg:hover, .pc .stmsg:focus { border-color: #bbb !important; background: #fff; }
+.pc .lhead { padding: 8px 10px; border-bottom: 1px solid var(--line2); display: flex; flex-direction: column; gap: 7px; }
+.pc .search { width: 100%; border: 1px solid var(--line); border-radius: 4px; padding: 5px 9px; font-size: 13.5px; }
+.pc .lrow { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+.pc .chip { border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 1px 10px; font-size: 12.5px; color: var(--muted); }
+.pc .chip.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+.pc .list { overflow-y: auto; flex: 1; min-height: 0; }
+.pc .grp-h { font-size: 11.5px; text-transform: uppercase; color: var(--faint); font-weight: 700; padding: 7px 10px 3px; background: #fafbfc; border-bottom: 1px solid var(--line2); }
+.pc .conv { display: flex; gap: 9px; padding: 7px 10px; border-bottom: 1px solid var(--line2); cursor: pointer; align-items: center; }
+.pc .conv:hover { background: #f6f9fc; } .pc .conv.on { background: #e8f1fa; }
+.pc .conv.inact { opacity: .55; }
+.pc .cmid { flex: 1; min-width: 0; }
+.pc .cname { font-weight: 600; display: flex; justify-content: space-between; gap: 6px; align-items: center; }
+.pc .cname > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc .cname .t { font-weight: 400; font-size: 12px; color: var(--faint); flex: none; }
+.pc .clast { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; display: flex; justify-content: space-between; gap: 6px; }
+.pc .clast .txt { overflow: hidden; text-overflow: ellipsis; }
+.pc .clast .st { font-style: italic; color: #8a8a8a; overflow: hidden; text-overflow: ellipsis; }
+.pc .conv.unread .clast .txt { color: var(--ink); font-weight: 600; }
+.pc .ub { background: var(--red); color: #fff; border-radius: 9px; font-size: 11px; padding: 0 6px; font-weight: 700; flex: none; line-height: 17px; }
+.pc .sres { padding: 8px 10px; border-bottom: 1px solid var(--line2); cursor: pointer; font-size: 13px; }
+.pc .sres:hover { background: #f6f9fc; } .pc .sres .w { color: var(--link); font-weight: 600; }
+.pc mark { background: #ffe680; padding: 0 1px; }
+.pc .chead { padding: 7px 12px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; position: relative; background: #fff; }
+.pc .chead .ttl { font-weight: 700; font-size: 15.5px; display: flex; align-items: center; gap: 5px; }
+.pc .chead .sub2 { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc .chead .sub2 i { color: #8a8a8a; }
+.pc .sp { flex: 1; }
+.pc .ibtn { background: none; border: 1px solid transparent; border-radius: 4px; padding: 4px 7px; color: var(--link); font-size: 13px; display: inline-flex; align-items: center; gap: 4px; }
+.pc .ibtn:hover { border-color: var(--line); background: #f6f9fc; }
+.pc .ibtn svg { width: 17px; height: 17px; }
+.pc .buzz { background: #fff3f3; border: 1px solid #f1b5b5; color: #c62828; border-radius: 4px; padding: 3px 9px; font-weight: 800; font-size: 12.5px; letter-spacing: .5px; }
+.pc .buzz:hover { background: #ffe3e3; }
+.pc .back { display: none; }
+.pc .menu { position: absolute; right: 8px; top: 100%; background: #fff; border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(0,0,0,.12); border-radius: 5px; z-index: 30; min-width: 250px; padding: 4px 0; color: var(--ink); }
+.pc .menu button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 7px 14px; font-size: 13.5px; color: var(--ink); }
+.pc .menu button:hover { background: #f1f6fb; }
+.pc .menu .danger { color: var(--red-ink); }
+.pc .menu hr { border: 0; border-top: 1px solid var(--line2); margin: 4px 0; }
+.pc .pinned { background: #f3f8fd; border-bottom: 1px solid var(--line2); padding: 5px 12px; font-size: 13px; display: flex; gap: 8px; align-items: center; cursor: pointer; }
+.pc .pinned svg { width: 14px; height: 14px; color: var(--orange); flex: none; }
+.pc .pinned .ptx { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc .pinned .x { background: none; border: 0; color: var(--faint); padding: 0 4px; }
+.pc .frozen { background: #f1f1f1; border-bottom: 1px solid #ddd; color: #555; padding: 6px 12px; font-size: 13px; }
+.pc .nokey { background: #fff4e5; border-bottom: 1px solid #f3d3a5; color: #7a4a00; padding: 6px 12px; font-size: 13px; }
+.pc .msgs { flex: 1; overflow-y: auto; padding: 10px 14px; background: #fff; min-height: 0; }
+.pc .more { text-align: center; margin: 4px 0 8px; }
+.pc .day { text-align: center; margin: 10px 0; font-size: 12px; color: var(--faint); }
+.pc .day span { background: #eef1f4; border-radius: 10px; padding: 2px 10px; }
+.pc .sys { text-align: center; font-size: 12px; color: var(--faint); margin: 8px 0; font-style: italic; }
+.pc .buzzline { text-align: center; margin: 10px 0; font-weight: 900; color: #d32f2f; font-size: 15px; letter-spacing: 1px; }
+.pc .annline { margin: 8px auto; max-width: 90%; background: var(--yellow); border: 1px solid #eadb8c; border-radius: 6px; padding: 6px 10px; font-size: 13.5px; }
+.pc .annline .atag { background: var(--orange); color: #fff; font-weight: 700; font-size: 10.5px; border-radius: 3px; padding: 0 5px; text-transform: uppercase; margin-right: 6px; }
+.pc .m { display: flex; gap: 8px; margin: 5px 0; align-items: flex-end; position: relative; }
+.pc .m.me { flex-direction: row-reverse; }
+.pc .m.cont > .pic { visibility: hidden; }
+.pc .bwrap { max-width: 66%; min-width: 0; position: relative; }
+.pc .bub { background: #f3f5f8; border: 1px solid #e3e7ec; border-radius: 10px; padding: 6px 10px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.pc .m.me .bub { background: var(--me); border-color: #c8def3; }
+.pc .bub .who { font-size: 12px; font-weight: 700; margin-bottom: 1px; cursor: help; white-space: normal; }
+.pc .tm { font-size: 11px; color: var(--faint); margin-left: 8px; float: right; margin-top: 4px; white-space: nowrap; }
+.pc .tm2 { font-size: 11px; color: var(--faint); margin-top: 1px; }
+.pc .m.me .tm2 { text-align: right; }
+.pc .bub.rec { background: #f4f4f4 !important; border-style: dashed; color: var(--faint); font-style: italic; }
+.pc .bub.bad { background: #fff8ec !important; color: #8a5a00; font-style: italic; }
+.pc .m.hl .bub, .pc .m.hl .stk, .pc .m.hl .task, .pc .m.hl .file, .pc .m.hl .imgw { outline: 2px solid #ffcf3f; }
+.pc .mact { position: absolute; bottom: 100%; margin-bottom: -4px; display: none; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.12); white-space: nowrap; z-index: 5; align-items: center; }
+.pc .m:not(.me) .mact { left: 0; } .pc .m.me .mact { right: 0; }
+@media (hover: hover) { .pc .m:hover .mact { display: flex; } }
+.pc .m.showact .mact { display: flex; }
+.pc .mact button { background: none; border: 0; padding: 3px 6px; color: var(--muted); display: inline-flex; align-items: center; gap: 3px; font-size: 12px; }
+.pc .mact button:hover { color: var(--link); }
+.pc .mact button.emo { font-size: 16px; padding: 2px 3px; }
+.pc .mact button.emo:hover { transform: scale(1.3); }
+.pc .mact .div { width: 1px; height: 18px; background: var(--line); margin: 0 3px; }
+.pc .mact svg { width: 15px; height: 15px; }
+.pc .mact .off { opacity: .35; cursor: not-allowed; }
+.pc .reacts { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 2px; }
+.pc .m.me .reacts { justify-content: flex-end; }
+.pc .rc { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 0 6px; font-size: 12.5px; line-height: 19px; }
+.pc .rc.mine { background: #e3effb; border-color: #9cc3ea; }
+.pc .mtag { font-size: 11px; color: var(--orange-ink); margin-top: 2px; }
+.pc .lk { display: inline-flex; align-items: center; gap: 3px; background: #e8f1fa; border: 1px solid #c5daf0; color: var(--link); border-radius: 4px; padding: 0 5px; font-weight: 600; font-size: 13.5px; white-space: nowrap; font-style: normal; }
+.pc .lk small { font-weight: 400; color: var(--muted); }
+.pc .lk.pol { background: #eef7ee; border-color: #c6e2c6; color: var(--green-ink); }
+.pc .imgw { display: block; border-radius: 6px; overflow: hidden; background: #eef2f6; cursor: zoom-in; max-width: 240px; }
+.pc .imgw img { display: block; max-width: 240px; max-height: 240px; width: auto; height: auto; }
+.pc .imgw .ph { width: 200px; height: 120px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12.5px; }
+.pc .file { display: flex; gap: 9px; align-items: center; border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 6px 9px; min-width: 200px; }
+.pc .file .ext { background: var(--red); color: #fff; font-weight: 700; font-size: 11px; border-radius: 3px; padding: 6px 5px; text-transform: uppercase; min-width: 34px; text-align: center; }
+.pc .file .fn { font-weight: 600; font-size: 13px; overflow-wrap: anywhere; } .pc .file .fs { font-size: 12px; color: var(--muted); }
+.pc .stk svg { width: 120px; height: 120px; display: block; }
+.pc .task { border-left: 3px solid var(--orange); background: #fff8ef; border-radius: 4px; padding: 6px 9px; font-size: 13.5px; min-width: 220px; }
+.pc .task .h { font-size: 11px; font-weight: 700; color: var(--orange-ink); text-transform: uppercase; }
+.pc .task .h.late { color: var(--red-ink); }
+.pc .task label { display: flex; gap: 7px; cursor: pointer; }
+.pc .task.done .tt { text-decoration: line-through; color: var(--faint); }
+.pc .seen { font-size: 11.5px; color: var(--faint); text-align: right; margin: 2px 4px 6px 0; }
+.pc .comp { border-top: 1px solid var(--line); padding: 6px 9px; display: flex; flex-direction: column; gap: 5px; background: #fff; position: relative; }
+.pc .comp.dis { background: #f4f4f4; color: var(--muted); font-size: 13px; text-align: center; padding: 12px; }
+.pc .tools { display: flex; gap: 2px; flex-wrap: wrap; align-items: center; }
+.pc .crow { display: flex; gap: 7px; align-items: flex-end; }
+.pc .crow textarea { flex: 1; resize: none; border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; height: 38px; min-height: 0; max-height: 140px; line-height: 1.4; font-size: 14px; }
+.pc .send { background: var(--btn); color: #fff; border: 0; border-radius: 6px; padding: 8px 15px; font-weight: 700; }
+.pc .send:hover { background: var(--btn-dark); }
+.pc .send.danger { background: var(--red); }
+.pc .send:disabled { opacity: .6; }
+.pc .upl { font-size: 12px; color: var(--muted); }
+.pc .spick { position: absolute; bottom: 100%; left: 6px; width: 350px; max-width: calc(100vw - 20px); background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 22px rgba(0,0,0,.18); z-index: 20; }
+.pc .stabs { display: flex; border-bottom: 1px solid var(--line2); overflow-x: auto; }
+.pc .stabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 6px 9px; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.pc .stabs button.on { color: var(--link); border-bottom-color: var(--link); font-weight: 700; }
+.pc .sgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px; max-height: 240px; overflow-y: auto; }
+.pc .sgrid button { background: none; border: 1px solid transparent; border-radius: 6px; padding: 2px; }
+.pc .sgrid button:hover { background: #f1f6fb; border-color: var(--line); }
+.pc .sgrid svg { width: 72px; height: 72px; display: block; }
+.pc .rtabs { display: flex; border-bottom: 1px solid var(--line); background: #fff; }
+.pc .rtabs button { flex: 1; background: none; border: 0; border-bottom: 2px solid transparent; padding: 9px 4px; font-weight: 600; color: var(--muted); font-size: 13.5px; }
+.pc .rtabs button.on { color: var(--link); border-bottom-color: var(--link); }
+.pc .rbody { flex: 1; overflow-y: auto; padding: 10px; }
+.pc .rsec { font-size: 11.5px; text-transform: uppercase; color: var(--faint); font-weight: 700; margin: 8px 0 4px; }
+.pc .bigpic { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0 12px; border-bottom: 1px solid var(--line); margin-bottom: 6px; text-align: center; }
+.pc .bigpic .n { font-weight: 700; font-size: 15px; display: flex; gap: 5px; align-items: center; }
+.pc .bigpic .r { font-size: 12px; color: var(--muted); }
+.pc .bigpic .s { font-size: 12.5px; color: #8a8a8a; font-style: italic; }
+.pc .ti { background: #fff; border: 1px solid var(--line2); border-radius: 5px; padding: 7px 9px; margin-bottom: 6px; font-size: 13.5px; }
+.pc .ti label { display: flex; gap: 7px; cursor: pointer; }
+.pc .ti .meta { font-size: 12px; color: var(--muted); margin-left: 22px; }
+.pc .ti.done .tt { text-decoration: line-through; color: var(--faint); }
+.pc .ti.late .meta { color: var(--red-ink); font-weight: 600; }
+.pc .addt { width: 100%; border: 1px dashed #b8cde6; background: #fff; color: var(--link); border-radius: 5px; padding: 6px; font-weight: 600; }
+.pc .mem { display: flex; gap: 8px; align-items: center; padding: 5px 0; font-size: 13.5px; }
+.pc .mem small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.2; }
+.pc .empty2 { color: var(--muted); padding: 30px 16px; text-align: center; font-size: 13.5px; }
+/* dock (every page) */
+.pc.dock { position: fixed; right: 16px; bottom: 0; display: flex; align-items: flex-end; gap: 10px; z-index: 40; }
+.pc .pop { width: 300px; container-type: inline-size; height: 460px; max-height: calc(100vh - 20px); background: #fff; border: 1px solid #c9d3dd; border-bottom: 0; border-radius: 8px 8px 0 0; box-shadow: 0 -2px 16px rgba(0,0,0,.14); display: flex; flex-direction: column; }
+.pc .pop.min { height: auto; }
+.pc .pop.min .pbody { display: none; }
+.pc .phead { background: var(--blue); color: #fff; padding: 6px 8px; display: flex; align-items: center; gap: 7px; cursor: pointer; border-radius: 8px 8px 0 0; position: relative; }
+.pc .phead .nm { font-weight: 700; font-size: 14px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc .phead .nm small { display: block; font-weight: 400; font-size: 11px; opacity: .85; font-style: italic; overflow: hidden; text-overflow: ellipsis; }
+.pc .phead button { background: none; border: 0; color: #fff; opacity: .85; padding: 2px 5px; font-size: 15px; line-height: 1; }
+.pc .phead button:hover { opacity: 1; background: rgba(255,255,255,.15); border-radius: 3px; }
+.pc .phead .pbz { font-size: 11px; font-weight: 900; border: 1px solid rgba(255,255,255,.6); border-radius: 3px; padding: 1px 4px; opacity: 1; }
+.pc .phead .menu { top: 100%; }
+.pc .pop.flash .phead { background: var(--orange); }
+.pc .pbody { flex: 1; display: flex; flex-direction: column; min-height: 0; position: relative; }
+.pc .pop .msgs { padding: 8px 10px; }
+.pc .pop .bwrap { max-width: 78%; }
+.pc .pop .imgw img { max-width: 180px; max-height: 180px; }
+.pc .pop .stk svg { width: 96px; height: 96px; }
+.pc .pop .tools .lbl { display: none; }
+.pc .pop .crow textarea { height: 34px; padding: 6px 8px; }
+.pc .pop .send { padding: 6px 11px; }
+.pc .pop .spick { width: 318px; } .pc .pop .sgrid svg { width: 64px; height: 64px; }
+.pc .pop .task { min-width: 0; }
+.pc .dlist { width: 290px; background: #fff; border: 1px solid #c9d3dd; border-bottom: 0; border-radius: 8px 8px 0 0; box-shadow: 0 -2px 16px rgba(0,0,0,.14); display: flex; flex-direction: column; max-height: min(560px, calc(100vh - 20px)); }
+.pc .dlist .phead { justify-content: space-between; }
+.pc .dlist .list { max-height: 340px; }
+.pc .dlist.min .dbody { display: none; }
+.pc .dbody { display: flex; flex-direction: column; min-height: 0; }
+@keyframes pcshake { 0%,100% { transform: translate(0,0) } 10% { transform: translate(-9px,3px) } 20% { transform: translate(8px,-4px) } 30% { transform: translate(-7px,-3px) } 40% { transform: translate(7px,4px) } 50% { transform: translate(-6px,2px) } 60% { transform: translate(5px,-3px) } 70% { transform: translate(-4px,3px) } 80% { transform: translate(3px,-2px) } 90% { transform: translate(-2px,1px) } }
+.pcshake { animation: pcshake .7s; }
+/* modals */
+.pc .ovl { position: fixed; inset: 0; background: rgba(0,0,0,.38); display: flex; align-items: center; justify-content: center; z-index: 80; padding: 10px; }
+.pc .pm { background: #fff; border-radius: 6px; width: 460px; max-width: 100%; padding: 16px 18px; max-height: 92vh; overflow: auto; }
+.pc .pm.wide { width: 560px; }
+.pc .pm h3 { margin: 0 0 10px; font-size: 16px; color: var(--link); }
+.pc .pm .pf { display: block; font-size: 13px; color: var(--muted); margin: 9px 0 3px; }
+.pc .pm input[type=text], .pc .pm input[type=date], .pc .pm select { width: 100%; }
+.pc .pm .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.pc .pm .cancel { background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 6px 14px; }
+.pc .pm .note { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+.pc .pm .quote { background: var(--bg2); border-left: 3px solid #c5daf0; padding: 5px 9px; font-size: 13px; border-radius: 3px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 140px; overflow: auto; }
+.pc .pm ul { padding-left: 20px; margin: 6px 0; } .pc .pm li { margin: 7px 0; font-size: 14px; }
+.pc .pm .err { color: var(--red-ink); font-size: 13px; min-height: 18px; margin-top: 6px; }
+.pc .qd { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.pc .qd button { border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 1px 10px; font-size: 12.5px; }
+.pc .qd button.on { background: var(--blue); color: #fff; border-color: var(--blue); }
+.pc .opt { display: flex; gap: 8px; align-items: flex-start; padding: 7px 0; border-bottom: 1px solid var(--line2); font-size: 14px; }
+.pc .opt:last-child { border: 0; }
+.pc .opt small { display: block; color: var(--muted); font-size: 12.5px; }
+.pc .opt input[type=checkbox] { width: 16px; height: 16px; margin-top: 3px; }
+.pc .warnbox { background: #fdecea; border: 1px solid #f3c2bf; color: #8a1f1b; border-radius: 4px; padding: 8px 10px; font-size: 13.5px; }
+.pc .infobox { background: #eef6ee; border: 1px solid #c6e2c6; color: #24592a; border-radius: 4px; padding: 8px 10px; font-size: 13.5px; }
+.pc .pinrow { display: flex; gap: 8px; justify-content: center; margin: 10px 0 4px; }
+.pc .pinrow input { width: 42px; height: 48px; text-align: center; font-size: 22px; font-weight: 700; padding: 0; }
+.pc .pinlbl { text-align: center; font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+.pc .pinerr { color: var(--red-ink); text-align: center; font-size: 13px; min-height: 18px; }
+.pc .picgrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.pc .picgrid button { border: 2px solid transparent; background: none; padding: 0; border-radius: 8px; }
+.pc .picgrid button.on { border-color: #222; }
+.pc .colors { display: flex; gap: 6px; flex-wrap: wrap; }
+.pc .colors button { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #ccc; }
+.pc .colors button.on { box-shadow: 0 0 0 2px #222; }
+.pc .bggrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.pc .bggrid button { height: 64px; border: 2px solid var(--line); border-radius: 8px; font-size: 12px; color: #333; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 4px; }
+.pc .bggrid button.on { border-color: #222; }
+.pc .pcard { display: flex; gap: 14px; align-items: flex-start; }
+.pc .pcard .n { font-weight: 700; font-size: 17px; display: flex; gap: 6px; align-items: center; }
+.pc .pcard .r { font-size: 13px; color: var(--muted); }
+.pc .pcard .s { font-style: italic; color: #7a7a7a; margin-top: 6px; }
+.pc .ptoast { position: fixed; left: 18px; bottom: 18px; background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--btn); box-shadow: 0 6px 20px rgba(0,0,0,.15); border-radius: 6px; padding: 9px 12px; width: 330px; max-width: calc(100vw - 36px); z-index: 90; cursor: pointer; display: flex; gap: 10px; font-size: 13px; }
+.pc .ptoast b { display: block; }
+.pc .lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.85); z-index: 95; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 10px; }
+.pc .lightbox img { max-width: 94vw; max-height: 84vh; }
+.pc .lightbox .lbtn { display: flex; gap: 10px; }
+.pc .lightbox button, .pc .lightbox a { background: #fff; border: 0; border-radius: 4px; padding: 5px 14px; color: #222; font-size: 13.5px; }
+.ptop, .ptabs { display: none; }
+/* chat reminders on the Reminders page */
+.chat-rem .from { font-size: 12px; margin-top: 2px; }
+/* phone */
+@media (max-width: 760px) {
+  .pc.dock { display: none; }
+  body.chat-on .topbar, body.chat-on .menubar, body.chat-on #annBar { display: none; }
+  body.chat-on .ptop { display: flex; background: var(--blue); color: #fff; padding: 10px 14px; font-weight: 700; align-items: center; gap: 10px; }
+  body.chat-on .ptop a { color: #fff; font-weight: 400; font-size: 13.5px; }
+  main.page.chatpage { height: var(--chatH, calc(100dvh - 90px)); }
+  .pc.chat { grid-template-columns: 1fr; border: 0; }
+  .pc.chat .col { display: none; }
+  .pc.chat.v-list .left, .pc.chat.v-chat .center, .pc.chat.v-side .rcol { display: flex; }
+  .pc .back { display: inline-flex; }
+  .pc .bwrap { max-width: 80%; }
+  .pc .tools .lbl { display: none; }
+  .pc .chead .hidep { display: none; }
+  body.chat-on .ptabs { display: flex; border-top: 1px solid var(--line); background: #fff; }
+  .ptabs button { flex: 1; background: none; border: 0; padding: 8px 0 12px; font: inherit; font-size: 12.5px; color: var(--muted); cursor: pointer; }
+  .ptabs button.on { color: var(--link); font-weight: 700; }
+  .pc .ptoast { left: 50%; transform: translateX(-50%); top: 60px; bottom: auto; }
+  .pc .mact { flex-wrap: wrap; white-space: normal; max-width: 260px; }
+  .ann { padding: 6px 10px; font-size: 12.5px; }
+}
+@media (min-width: 761px) and (max-width: 1100px) { .pc.chat { grid-template-columns: 260px minmax(0, 1fr); } .pc.chat .rcol { display: none; } .pc.chat.v-side .rcol { display: flex; position: absolute; right: 0; top: 0; bottom: 0; width: 280px; z-index: 25; box-shadow: -6px 0 18px rgba(0,0,0,.12); } .pc.chat { position: relative; } }
+
+/* v45b: text formatting */
+.pc .bub ul, .pc .bub ol, .pc .annline ul, .pc .annline ol { margin: 2px 0; padding-left: 22px; white-space: normal; }
+.pc .bub li, .pc .annline li { margin: 1px 0; white-space: pre-wrap; }
+.pc .ibtn.fmt { min-width: 26px; justify-content: center; padding: 3px 6px; color: #444; font-size: 13.5px; }
+.pc .ibtn.fmt b, .pc .ibtn.fmt i, .pc .ibtn.fmt s { font-size: 14px; }
+.pc .fsep { width: 1px; height: 18px; background: var(--line); margin: 0 4px; }
+.pc .pop .ibtn.fmt[data-v=s], .pc .pop .ibtn.fmt[data-v=ol] { display: none; }
+
+/* v45c: bigger action icons, emoticons, members online/offline, drop / paste preview */
+.pc .mact button { padding: 4px 7px; }
+.pc .mact button.emo { font-size: 21px; padding: 2px 4px; }
+.pc .mact svg { width: 19px; height: 19px; }
+.pc .rsec.on { color: var(--green-ink); }
+.pc .emo { display: inline-block; width: 1.5em; height: 1.5em; vertical-align: -.42em; margin: 0 1px; }
+.pc .emo svg { width: 100%; height: 100%; overflow: visible; }
+.pc .bub.bigemo .emo { width: 46px; height: 46px; vertical-align: middle; }
+.pc .egrid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; padding: 6px; max-height: 240px; overflow-y: auto; }
+.pc .egrid button { background: none; border: 1px solid transparent; border-radius: 6px; padding: 2px; aspect-ratio: 1; }
+.pc .egrid button:hover { background: #f1f6fb; border-color: var(--line); }
+.pc .egrid svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.pc .ehint { font-size: 11.5px; color: var(--muted); padding: 4px 8px 7px; border-top: 1px solid var(--line2); }
+.pc .pvgrid { display: flex; flex-wrap: wrap; gap: 8px; max-height: 50vh; overflow: auto; }
+.pc .pvgrid img { max-width: 100%; max-height: 300px; border-radius: 6px; border: 1px solid var(--line); }
+.pc [data-cv].dragon .msgs { outline: 3px dashed #7fb2e5; outline-offset: -6px; background: #f3f8fd !important; }
+/* v79: emoticon animations - each face its own (a few times in a message; non-stop while the mouse is on it in the picker) */
+.pc .emo-svg g[class] { transform-box: fill-box; transform-origin: center; }
+.pc .emo-svg .em-hand { transform-origin: 90% 95%; }
+.pc .emo-svg .em-tongue { transform-origin: 50% 0%; }
+.pc .emo-svg .em-glasses { transform-origin: 50% 50%; }
+.pc .emo-svg .em-body { transform-origin: 50% 60%; }
+.pc .emo-svg .em-clapl { transform-origin: 100% 100%; }
+.pc .emo-svg .em-clapr { transform-origin: 0% 100%; }
+.pc .emo-svg .em-hat { transform-origin: 30% 100%; }
+.pc .emo-svg .em-phone { transform-origin: 50% 50%; }
+.pc .emo .ea-blink .em-eyes { animation: emBlink 2.6s ease-in-out 3; }
+.pc .egrid button:hover .ea-blink .em-eyes, .pc .rpop button.emo:hover .ea-blink .em-eyes, .pc .emo-demo .ea-blink .em-eyes { animation: emBlink 2.6s ease-in-out infinite; }
+.pc .emo .ea-wink .em-eyes { animation: emWink 1.8s ease-in-out 3; }
+.pc .egrid button:hover .ea-wink .em-eyes, .pc .rpop button.emo:hover .ea-wink .em-eyes, .pc .emo-demo .ea-wink .em-eyes { animation: emWink 1.8s ease-in-out infinite; }
+.pc .emo .ea-bounce .em-body { animation: emBounce .6s ease-in-out 3; }
+.pc .egrid button:hover .ea-bounce .em-body, .pc .rpop button.emo:hover .ea-bounce .em-body, .pc .emo-demo .ea-bounce .em-body { animation: emBounce .6s ease-in-out infinite; }
+.pc .emo .ea-shake .em-body { animation: emShake .5s ease-in-out 3; }
+.pc .egrid button:hover .ea-shake .em-body, .pc .rpop button.emo:hover .ea-shake .em-body, .pc .emo-demo .ea-shake .em-body { animation: emShake .5s ease-in-out infinite; }
+.pc .emo .ea-rock .em-body { animation: emRock .9s ease-in-out 3; }
+.pc .egrid button:hover .ea-rock .em-body, .pc .rpop button.emo:hover .ea-rock .em-body, .pc .emo-demo .ea-rock .em-body { animation: emRock .9s ease-in-out infinite; }
+.pc .emo .ea-beat .em-hl { animation: emBeat .7s ease-in-out 3; }
+.pc .egrid button:hover .ea-beat .em-hl, .pc .rpop button.emo:hover .ea-beat .em-hl, .pc .emo-demo .ea-beat .em-hl { animation: emBeat .7s ease-in-out infinite; }
+.pc .emo .ea-beat .em-hr { animation: emBeat .7s ease-in-out .12s 3; }
+.pc .egrid button:hover .ea-beat .em-hr, .pc .rpop button.emo:hover .ea-beat .em-hr, .pc .emo-demo .ea-beat .em-hr { animation: emBeat .7s ease-in-out .12s infinite; }
+.pc .emo .ea-beat .em-heart { animation: emBeat .7s ease-in-out 3; }
+.pc .egrid button:hover .ea-beat .em-heart, .pc .rpop button.emo:hover .ea-beat .em-heart, .pc .emo-demo .ea-beat .em-heart { animation: emBeat .7s ease-in-out infinite; }
+.pc .emo .ea-tears .em-tear { animation: emTear 1s ease-in 3; }
+.pc .egrid button:hover .ea-tears .em-tear, .pc .rpop button.emo:hover .ea-tears .em-tear, .pc .emo-demo .ea-tears .em-tear { animation: emTear 1s ease-in infinite; }
+.pc .emo .ea-sweat .em-sweat { animation: emSweat 1.3s ease-in 3; }
+.pc .egrid button:hover .ea-sweat .em-sweat, .pc .rpop button.emo:hover .ea-sweat .em-sweat, .pc .emo-demo .ea-sweat .em-sweat { animation: emSweat 1.3s ease-in infinite; }
+.pc .emo .ea-floatx .em-zzz { animation: emRise 1.8s ease-out 3; }
+.pc .egrid button:hover .ea-floatx .em-zzz, .pc .rpop button.emo:hover .ea-floatx .em-zzz, .pc .emo-demo .ea-floatx .em-zzz { animation: emRise 1.8s ease-out infinite; }
+.pc .emo .ea-floatx .em-notes { animation: emRise 1.6s ease-out 3; }
+.pc .egrid button:hover .ea-floatx .em-notes, .pc .rpop button.emo:hover .ea-floatx .em-notes, .pc .emo-demo .ea-floatx .em-notes { animation: emRise 1.6s ease-out infinite; }
+.pc .emo .ea-floatx .em-q { animation: emRise 1.8s ease-out 3; }
+.pc .egrid button:hover .ea-floatx .em-q, .pc .rpop button.emo:hover .ea-floatx .em-q, .pc .emo-demo .ea-floatx .em-q { animation: emRise 1.8s ease-out infinite; }
+.pc .emo .ea-wave .em-hand { animation: emWave .6s ease-in-out 3; }
+.pc .egrid button:hover .ea-wave .em-hand, .pc .rpop button.emo:hover .ea-wave .em-hand, .pc .emo-demo .ea-wave .em-hand { animation: emWave .6s ease-in-out infinite; }
+.pc .emo .ea-bob .em-halo { animation: emBob 1.2s ease-in-out 3; }
+.pc .egrid button:hover .ea-bob .em-halo, .pc .rpop button.emo:hover .ea-bob .em-halo, .pc .emo-demo .ea-bob .em-halo { animation: emBob 1.2s ease-in-out infinite; }
+.pc .emo .ea-bob .em-horns { animation: emBob .9s ease-in-out 3; }
+.pc .egrid button:hover .ea-bob .em-horns, .pc .rpop button.emo:hover .ea-bob .em-horns, .pc .emo-demo .ea-bob .em-horns { animation: emBob .9s ease-in-out infinite; }
+.pc .emo .ea-bob .em-party { animation: emBob .7s ease-in-out 3; }
+.pc .egrid button:hover .ea-bob .em-party, .pc .rpop button.emo:hover .ea-bob .em-party, .pc .emo-demo .ea-bob .em-party { animation: emBob .7s ease-in-out infinite; }
+.pc .emo .ea-float .em-body { animation: emFloat 1.6s ease-in-out 3; }
+.pc .egrid button:hover .ea-float .em-body, .pc .rpop button.emo:hover .ea-float .em-body, .pc .emo-demo .ea-float .em-body { animation: emFloat 1.6s ease-in-out infinite; }
+.pc .emo .ea-glow .em-blush { animation: emGlow 1.1s ease-in-out 3; }
+.pc .egrid button:hover .ea-glow .em-blush, .pc .rpop button.emo:hover .ea-glow .em-blush, .pc .emo-demo .ea-glow .em-blush { animation: emGlow 1.1s ease-in-out infinite; }
+.pc .emo .ea-pop .em-eyes { animation: emPop .9s ease-in-out 3; }
+.pc .egrid button:hover .ea-pop .em-eyes, .pc .rpop button.emo:hover .ea-pop .em-eyes, .pc .emo-demo .ea-pop .em-eyes { animation: emPop .9s ease-in-out infinite; }
+.pc .emo .ea-pop .em-mouth { animation: emPop .9s ease-in-out 3; }
+.pc .egrid button:hover .ea-pop .em-mouth, .pc .rpop button.emo:hover .ea-pop .em-mouth, .pc .emo-demo .ea-pop .em-mouth { animation: emPop .9s ease-in-out infinite; }
+.pc .emo .ea-wag .em-tongue { animation: emWag .45s ease-in-out 3; }
+.pc .egrid button:hover .ea-wag .em-tongue, .pc .rpop button.emo:hover .ea-wag .em-tongue, .pc .emo-demo .ea-wag .em-tongue { animation: emWag .45s ease-in-out infinite; }
+.pc .emo .ea-spin .em-sp { animation: emSpin 1s linear 3; }
+.pc .egrid button:hover .ea-spin .em-sp, .pc .rpop button.emo:hover .ea-spin .em-sp, .pc .emo-demo .ea-spin .em-sp { animation: emSpin 1s linear infinite; }
+.pc .emo .ea-slide .em-glasses { animation: emSlide 2s ease-in-out 3; }
+.pc .egrid button:hover .ea-slide .em-glasses, .pc .rpop button.emo:hover .ea-slide .em-glasses, .pc .emo-demo .ea-slide .em-glasses { animation: emSlide 2s ease-in-out infinite; }
+.pc .emo .ea-clap .em-clapl { animation: emClapL .4s ease-in-out 3; }
+.pc .egrid button:hover .ea-clap .em-clapl, .pc .rpop button.emo:hover .ea-clap .em-clapl, .pc .emo-demo .ea-clap .em-clapl { animation: emClapL .4s ease-in-out infinite; }
+.pc .emo .ea-clap .em-clapr { animation: emClapR .4s ease-in-out 3; }
+.pc .egrid button:hover .ea-clap .em-clapr, .pc .rpop button.emo:hover .ea-clap .em-clapr, .pc .emo-demo .ea-clap .em-clapr { animation: emClapR .4s ease-in-out infinite; }
+.pc .emo .ea-flip .em-eyes { animation: emFlip 1s ease-in-out 3; }
+.pc .egrid button:hover .ea-flip .em-eyes, .pc .rpop button.emo:hover .ea-flip .em-eyes, .pc .emo-demo .ea-flip .em-eyes { animation: emFlip 1s ease-in-out infinite; }
+.pc .emo .ea-flip .em-money { animation: emBob .8s ease-in-out 3; }
+.pc .egrid button:hover .ea-flip .em-money, .pc .rpop button.emo:hover .ea-flip .em-money, .pc .emo-demo .ea-flip .em-money { animation: emBob .8s ease-in-out infinite; }
+.pc .emo .ea-rage .em-body { animation: emShake .32s ease-in-out 3; }
+.pc .egrid button:hover .ea-rage .em-body, .pc .rpop button.emo:hover .ea-rage .em-body, .pc .emo-demo .ea-rage .em-body { animation: emShake .32s ease-in-out infinite; }
+.pc .emo .ea-rage .em-flush circle { animation: emFlush .9s ease-in-out 3; }
+.pc .egrid button:hover .ea-rage .em-flush circle, .pc .rpop button.emo:hover .ea-rage .em-flush circle, .pc .emo-demo .ea-rage .em-flush circle { animation: emFlush .9s ease-in-out infinite; }
+.pc .emo .ea-rage .em-steam { animation: emRise 1s ease-out 3; }
+.pc .egrid button:hover .ea-rage .em-steam, .pc .rpop button.emo:hover .ea-rage .em-steam, .pc .emo-demo .ea-rage .em-steam { animation: emRise 1s ease-out infinite; }
+.pc .emo .ea-tilt .em-body { animation: emTilt 1.6s ease-in-out 3; }
+.pc .egrid button:hover .ea-tilt .em-body, .pc .rpop button.emo:hover .ea-tilt .em-body, .pc .emo-demo .ea-tilt .em-body { animation: emTilt 1.6s ease-in-out infinite; }
+.pc .emo .ea-bow .em-body { animation: emBow .9s ease-in-out 3; }
+.pc .egrid button:hover .ea-bow .em-body, .pc .rpop button.emo:hover .ea-bow .em-body, .pc .emo-demo .ea-bow .em-body { animation: emBow .9s ease-in-out infinite; }
+.pc .emo .ea-kiss .em-kiss { animation: emKiss 1.4s ease-out 3; }
+.pc .egrid button:hover .ea-kiss .em-kiss, .pc .rpop button.emo:hover .ea-kiss .em-kiss, .pc .emo-demo .ea-kiss .em-kiss { animation: emKiss 1.4s ease-out infinite; }
+.pc .emo .ea-droop .em-body { animation: emDroop 1.8s ease-in-out 3; }
+.pc .egrid button:hover .ea-droop .em-body, .pc .rpop button.emo:hover .ea-droop .em-body, .pc .emo-demo .ea-droop .em-body { animation: emDroop 1.8s ease-in-out infinite; }
+.pc .emo .ea-shiver .em-body { animation: emShiver .18s linear 3; }
+.pc .egrid button:hover .ea-shiver .em-body, .pc .rpop button.emo:hover .ea-shiver .em-body, .pc .emo-demo .ea-shiver .em-body { animation: emShiver .18s linear infinite; }
+.pc .emo .ea-look .em-eyes { animation: emLook 2s ease-in-out 3; }
+.pc .egrid button:hover .ea-look .em-eyes, .pc .rpop button.emo:hover .ea-look .em-eyes, .pc .emo-demo .ea-look .em-eyes { animation: emLook 2s ease-in-out infinite; }
+.pc .emo .ea-nod .em-body { animation: emNod 1.6s ease-in-out 3; }
+.pc .egrid button:hover .ea-nod .em-body, .pc .rpop button.emo:hover .ea-nod .em-body, .pc .emo-demo .ea-nod .em-body { animation: emNod 1.6s ease-in-out infinite; }
+.pc .emo .ea-roll .em-eyes { animation: emRollEyes 1.8s ease-in-out 3; }
+.pc .egrid button:hover .ea-roll .em-eyes, .pc .rpop button.emo:hover .ea-roll .em-eyes, .pc .emo-demo .ea-roll .em-eyes { animation: emRollEyes 1.8s ease-in-out infinite; }
+.pc .emo .ea-tick .em-tick { animation: emSpin 1.2s steps(8) 3; }
+.pc .egrid button:hover .ea-tick .em-tick, .pc .rpop button.emo:hover .ea-tick .em-tick, .pc .emo-demo .ea-tick .em-tick { animation: emSpin 1.2s steps(8) infinite; }
+.pc .emo .ea-ring .em-phone { animation: emRing .35s linear 3; }
+.pc .egrid button:hover .ea-ring .em-phone, .pc .rpop button.emo:hover .ea-ring .em-phone, .pc .emo-demo .ea-ring .em-phone { animation: emRing .35s linear infinite; }
+.pc .emo .ea-drool .em-drool { animation: emSweat 1.4s ease-in 3; }
+.pc .egrid button:hover .ea-drool .em-drool, .pc .rpop button.emo:hover .ea-drool .em-drool, .pc .emo-demo .ea-drool .em-drool { animation: emSweat 1.4s ease-in infinite; }
+.pc .emo .ea-yawn .em-mouth { animation: emYawn 2s ease-in-out 3; }
+.pc .egrid button:hover .ea-yawn .em-mouth, .pc .rpop button.emo:hover .ea-yawn .em-mouth, .pc .emo-demo .ea-yawn .em-mouth { animation: emYawn 2s ease-in-out infinite; }
+.pc .emo .ea-spark .em-spark { animation: emGlow .6s ease-in-out 3; }
+.pc .egrid button:hover .ea-spark .em-spark, .pc .rpop button.emo:hover .ea-spark .em-spark, .pc .emo-demo .ea-spark .em-spark { animation: emGlow .6s ease-in-out infinite; }
+.pc .emo .ea-tip .em-hat { animation: emTip 1.4s ease-in-out 3; }
+.pc .egrid button:hover .ea-tip .em-hat, .pc .rpop button.emo:hover .ea-tip .em-hat, .pc .emo-demo .ea-tip .em-hat { animation: emTip 1.4s ease-in-out infinite; }
+.pc .emo .ea-talk .em-mouth { animation: emTalk .3s ease-in-out 3; }
+.pc .egrid button:hover .ea-talk .em-mouth, .pc .rpop button.emo:hover .ea-talk .em-mouth, .pc .emo-demo .ea-talk .em-mouth { animation: emTalk .3s ease-in-out infinite; }
+@keyframes em-bounce { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-3px) } }
+.pc .emo .ea-pulse .em-body { animation: emBeat .8s ease-in-out 3; }
+.pc .egrid button:hover .ea-pulse .em-body, .pc .rpop button.emo:hover .ea-pulse .em-body, .pc .emo-demo .ea-pulse .em-body { animation: emBeat .8s ease-in-out infinite; }
+@keyframes emBlink { 0%,86%,100% { transform: scaleY(1) } 92% { transform: scaleY(.12) } }
+@keyframes emWink { 0%,40%,100% { transform: none } 55% { transform: scaleY(.85) rotate(-3deg) } }
+@keyframes emBounce { 0%,100% { transform: translateY(0) } 40% { transform: translateY(-3px) scale(1.03,.98) } 60% { transform: translateY(-3.4px) } }
+@keyframes emShake { 0%,100% { transform: rotate(0) } 25% { transform: rotate(-10deg) } 75% { transform: rotate(10deg) } }
+@keyframes emRock { 0%,100% { transform: translateX(0) rotate(0) } 25% { transform: translateX(-2px) rotate(-12deg) } 75% { transform: translateX(2px) rotate(12deg) } }
+@keyframes emBeat { 0%,100% { transform: scale(1) } 30% { transform: scale(1.32) } 55% { transform: scale(.95) } }
+@keyframes emTear { 0% { transform: translateY(-1px); opacity: 0 } 20% { opacity: 1 } 100% { transform: translateY(5px); opacity: 0 } }
+@keyframes emSweat { 0% { transform: translateY(-2px); opacity: 0 } 25% { opacity: 1 } 100% { transform: translateY(6px); opacity: 0 } }
+@keyframes emRise { 0% { transform: translate(-1px, 3px); opacity: 0 } 30% { opacity: 1 } 100% { transform: translate(2px, -4px); opacity: 0 } }
+@keyframes emWave { 0%,100% { transform: rotate(0) } 50% { transform: rotate(-24deg) } }
+@keyframes emBob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-2px) } }
+@keyframes emFloat { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-2.4px) } }
+@keyframes emGlow { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
+@keyframes emPop { 0%,100% { transform: scale(1) } 35% { transform: scale(1.22) } }
+@keyframes emWag { 0%,100% { transform: rotate(0) } 50% { transform: rotate(18deg) } }
+@keyframes emSpin { to { transform: rotate(360deg) } }
+@keyframes emSlide { 0%,100% { transform: translateY(0) } 35%,60% { transform: translateY(3px) } }
+@keyframes emClapL { 0%,100% { transform: rotate(0) } 50% { transform: translateX(3px) rotate(14deg) } }
+@keyframes emClapR { 0%,100% { transform: rotate(0) } 50% { transform: translateX(-3px) rotate(-14deg) } }
+@keyframes emFlip { 0%,100% { transform: scaleX(1) } 50% { transform: scaleX(-1) } }
+@keyframes emFlush { 0%,100% { opacity: 0 } 50% { opacity: .35 } }
+@keyframes emTilt { 0%,100% { transform: rotate(0) } 40%,70% { transform: rotate(-9deg) } }
+@keyframes emBow { 0%,100% { transform: translateY(0) rotate(0) } 50% { transform: translateY(2px) rotate(10deg) } }
+@keyframes emKiss { 0% { transform: translate(-3px, 3px) scale(.6); opacity: 0 } 25% { opacity: 1 } 100% { transform: translate(3px, -5px) scale(1.1); opacity: 0 } }
+@keyframes emDroop { 0%,100% { transform: translateY(0) } 50% { transform: translateY(1.6px) scaleY(.97) } }
+@keyframes emShiver { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-.7px) } 75% { transform: translateX(.7px) } }
+@keyframes emLook { 0%,100% { transform: translateX(0) } 30%,45% { transform: translateX(-1.4px) } 65%,80% { transform: translateX(1px) } }
+@keyframes emNod { 0%,100% { transform: rotate(0) } 50% { transform: translateY(1.5px) rotate(6deg) } }
+@keyframes emRollEyes { 0%,100% { transform: translate(0,0) } 25% { transform: translate(1px,-.6px) } 50% { transform: translate(0,-1.2px) } 75% { transform: translate(-1px,-.6px) } }
+@keyframes emRing { 0%,100% { transform: rotate(0) } 25% { transform: rotate(-10deg) } 75% { transform: rotate(10deg) } }
+@keyframes emYawn { 0%,100% { transform: scale(1) } 50% { transform: scale(1.15,1.3) } }
+@keyframes emTip { 0%,100% { transform: rotate(0) } 50% { transform: translateY(-1.4px) rotate(-8deg) } }
+@keyframes emTalk { 0%,100% { transform: scaleY(1) } 50% { transform: scaleY(.55) } }
+@media (prefers-reduced-motion: reduce) { .pc .emo-svg * { animation: none !important; } }
+@media (max-width: 760px) { .pc .egrid { grid-template-columns: repeat(7, 1fr); } }
+
+/* v46: unread dot in Bạn bè (small, Yahoo-like) */
+.pc .udot { width: 16px; height: 12px; flex: none; color: var(--link); display: inline-flex; }
+.pc .udot svg { width: 100%; height: 100%; display: block; }
+.pc .conv.unread .cname > span:first-child { font-weight: 700; }
+
+/* v47: Cười lăn lộn rocks back and forth on the floor; bigger composer tools */
+@keyframes em-rock { 0%,100% { transform: translateX(0) rotate(0) } 25% { transform: translateX(-2px) rotate(-14deg) } 75% { transform: translateX(2px) rotate(14deg) } }
+.pc .tools { gap: 4px; }
+.pc .tools .ibtn { padding: 5px 8px; font-size: 14px; }
+.pc .tools .ibtn svg { width: 22px; height: 22px; }
+.pc .tools .ibtn.fmt { min-width: 32px; font-size: 16px; padding: 4px 8px; }
+.pc .tools .ibtn.fmt b, .pc .tools .ibtn.fmt i, .pc .tools .ibtn.fmt s { font-size: 17px; }
+.pc .tools .lock { font-size: 12.5px; }
+.pc .tools .lock svg { width: 13px; height: 13px; }
+.pc .crow textarea { font-size: 15px; }
+.pc .pop .tools .ibtn { padding: 4px 6px; }
+.pc .pop .tools .ibtn svg { width: 21px; height: 21px; }
+
+/* v48: picture in the chat window header (online / busy); grey face when offline */
+.pc .face.xl { width: 36px; height: 36px; }
+.pc .hpic { position: relative; display: inline-flex; flex: none; }
+.pc .phead .hpic .pic { border: 1.5px solid #fff; }
+.pc .hpic .bdot, .pc .hpic .odot { position: absolute; right: -3px; bottom: -3px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; }
+.pc .hpic .bdot { background: #e53935; }
+.pc .hpic .odot { background: #ffd23f; box-shadow: 0 0 0 1px #b8860b; }
+.pc .hpic.s40 .bdot, .pc .hpic.s40 .odot { width: 12px; height: 12px; }
+
+.pc .pop .tools .lock { display: none; }
+
+/* v48: sticker tabs wrap (7 sets) */
+.pc .stabs { flex-wrap: wrap; overflow-x: visible; }
+.pc .stabs button { padding: 5px 8px; }
+
+/* v49: reaction / action bar stays a moment after the mouse leaves (no jumping to the message above) */
+.pc .mact { display: flex; visibility: hidden; opacity: 0; z-index: 20; transition: opacity .12s .4s, visibility 0s .52s; }
+.pc .mact::after { content: ''; position: absolute; left: -6px; right: -6px; top: 100%; height: 12px; }
+@media (hover: hover) { .pc .m:hover .mact { visibility: visible; opacity: 1; transition: opacity .08s 0s, visibility 0s 0s; } }
+.pc .m.showact .mact { visibility: visible; opacity: 1; transition: none; }
+.pc .mact button.emo { padding: 2px 3px; }
+.pc .mact .emo .emo, .pc .mact button.emo .emo { width: 30px; height: 30px; vertical-align: middle; }
+.pc .mact button.emo:hover { transform: scale(1.25); }
+.pc .mact button.emo:hover .em-body { animation: em-bounce .5s ease-in-out infinite; }
+.pc .mact button.emo:hover .em-rock .em-body { animation: em-rock .8s ease-in-out infinite; }
+.pc .rc { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px 1px 4px; }
+.pc .rc .emo { width: 19px; height: 19px; vertical-align: middle; }
+.pc .pm h3 .emo { width: 26px; height: 26px; }
+/* v49: attachments waiting in the message box (like Zalo) */
+.pc .atray { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px 8px; background: #fafcff; }
+.pc .ahead { font-weight: 700; font-size: 13px; margin-bottom: 5px; }
+.pc .alist { display: flex; gap: 8px; flex-wrap: wrap; }
+.pc .ait { position: relative; width: 74px; height: 74px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: #fff; }
+.pc .ait img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pc .afile { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; padding: 4px; text-align: center; }
+.pc .afile b { background: var(--red); color: #fff; font-size: 10.5px; border-radius: 3px; padding: 2px 5px; }
+.pc .afile span { font-size: 10.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; margin-top: 4px; }
+.pc .ax { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 11px; line-height: 20px; padding: 0; }
+.pc .aplus { width: 74px; height: 74px; border: 2px dashed #b9c4d0; border-radius: 6px; background: #f1f4f8; color: #6b7785; font-size: 30px; }
+.pc .aplus:hover { background: #e8eef5; }
+.pc .pop .ait, .pc .pop .aplus { width: 56px; height: 56px; }
+.pc .mact button.emo { width: auto; height: auto; margin: 0; }
+.pc .mact .emo svg, .pc .rc .emo svg { width: 100%; height: 100%; }
+.pc .bub::after { content: ""; display: block; clear: both; }
+.pc .mact button.emo span.emo { width: 34px !important; height: 34px !important; display: inline-block; }
+.pc .mact { padding: 1px 4px; }
+
+/* v49b: smaller reaction bar (4 reactions + bell, task, recall) */
+.pc .mact button.emo span.emo { width: 24px !important; height: 24px !important; }
+.pc .mact button.emo { padding: 1px 2px; }
+.pc .mact button { padding: 3px 5px; }
+.pc .mact svg { width: 17px; height: 17px; }
+.pc .mact { max-width: calc(100% + 40px); }
+
+/* v49c: one bar at a time (JS adds .act), no sideways scrollbar in chat windows */
+@media (hover: hover) { .pc .m:hover .mact { visibility: hidden; opacity: 0; } }
+.pc .mact { transition: none; }
+.pc .m.act .mact { visibility: visible !important; opacity: 1 !important; }
+.pc .msgs { overflow-x: hidden; }
+
+/* v51: the action bar opens at the BOTTOM of the message (where the mouse already is), not above it.
+   It overlaps the bottom edge of the bubble a little, so there is no gap to cross.
+   If there is no room under it (last message), JS adds .up and it opens above like before. */
+.pc .mact { bottom: auto; top: calc(100% - 10px); margin: 0; display: none !important; }
+.pc .mact::after { top: auto; bottom: 100%; height: 10px; }
+.pc .m.act .mact, .pc .m.showact .mact { display: flex !important; }
+.pc .m.up .mact { top: auto; bottom: calc(100% - 4px); }
+.pc .m.up .mact::after { bottom: auto; top: 100%; }
+
+/* v51: Online / Busy badge on the chat header picture = the same smiley as the Bạn bè list */
+.pc .hpic .face.hbadge { position: absolute; right: -5px; bottom: -5px; width: 15px; height: 15px; background: #fff; border-radius: 50%; padding: 1px; box-sizing: content-box; }
+.pc .hpic.s40 .face.hbadge { width: 17px; height: 17px; }
+
+/* ===== v52: Zalo-style message actions =====
+   - small Like button on the bottom-right corner of every message; rê chuột lên nó = 6 reactions
+   - beside the message (right for theirs, left for mine): Reply + "..." (Reminder, Add task, Pin, Recall) */
+.pc .mact { display: none !important; }
+.pc .bin { position: relative; }
+.pc .m.act, .pc .m.showact, .pc .m.mopen { z-index: 6; }
+.pc .m.hasr { margin-bottom: 15px; }
+.pc .rcorner { position: absolute; right: 8px; bottom: -13px; display: flex; gap: 4px; align-items: center; z-index: 4; }
+.pc .rcorner .reacts { margin: 0; flex-wrap: nowrap; }
+.pc .rcorner .rc { box-shadow: 0 1px 3px rgba(0,0,0,.12); display: inline-flex; align-items: center; gap: 2px; }
+.pc .rcorner .rc .emo { width: 15px !important; height: 15px !important; display: inline-block; }
+.pc .rlike { position: relative; display: inline-flex; }
+.pc .rbtn { width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 1px solid var(--line); box-shadow: 0 1px 4px rgba(0,0,0,.15); color: #8a8a8a; padding: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; visibility: hidden; }
+.pc .rbtn svg { width: 14px; height: 14px; }
+.pc .rbtn .emo { width: 16px !important; height: 16px !important; display: inline-block; }
+.pc .rbtn:hover { color: var(--link); }
+.pc .m.act .rbtn, .pc .m.showact .rbtn { visibility: visible; }
+.pc .rpop { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(calc(-50% + var(--dx, 0px))); display: flex; gap: 2px; background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 4px 8px; box-shadow: 0 4px 16px rgba(0,0,0,.18); white-space: nowrap; visibility: hidden; opacity: 0; transition: opacity .1s .12s, visibility 0s .22s; z-index: 40; }
+.pc .rpop.down { bottom: auto; top: calc(100% + 8px); }
+.pc .rpop::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 12px; }
+.pc .rpop.down::after { top: auto; bottom: 100%; }
+@media (hover: hover) { .pc .rlike:hover .rpop { visibility: visible; opacity: 1; transition: opacity .1s .1s, visibility 0s .1s; } }
+.pc .m.showact .rpop { visibility: visible; opacity: 1; transition: none; }
+.pc .rpop button.emo { background: none; border: 0; padding: 2px 3px; cursor: pointer; transition: transform .12s; }
+.pc .rpop button.emo span.emo { width: 28px !important; height: 28px !important; display: inline-block; vertical-align: middle; }
+.pc .rpop button.emo:hover { transform: scale(1.3) translateY(-2px); }
+.pc .rpop button.emo:hover .em-body { animation: em-bounce .5s ease-in-out infinite; }
+.pc .mside { position: absolute; bottom: 4px; left: calc(100% + 6px); display: flex; gap: 5px; visibility: hidden; z-index: 5; }
+.pc .m.me .mside { left: auto; right: calc(100% + 6px); flex-direction: row-reverse; }
+.pc .m.act .mside, .pc .m.showact .mside, .pc .m.mopen .mside { visibility: visible; }
+.pc .mside > button { width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 1px solid var(--line); box-shadow: 0 1px 4px rgba(0,0,0,.14); color: #5b6b7f; padding: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.pc .mside > button:hover { color: var(--link); border-color: #9cc3ea; }
+.pc .mside > button svg { width: 14px; height: 14px; }
+.pc .mmenu { top: calc(100% + 4px); left: auto; right: 0; min-width: 190px; }   /* v83: opens over the message (toward the middle), not past the window edge */
+.pc .m.me .mmenu { right: auto; left: 0; }
+.pc .mmenu.up { top: auto; bottom: calc(100% + 4px); }
+.pc .mmenu button { display: flex; align-items: center; gap: 8px; padding: 6px 12px; font-size: 13px; }
+.pc .mmenu svg { width: 15px; height: 15px; flex: none; }
+.pc .mmenu .off { opacity: .45; cursor: not-allowed; }
+/* reply */
+.pc .quote { display: block; border-left: 3px solid var(--btn); background: rgba(0,0,0,.045); border-radius: 4px; padding: 3px 8px; margin: 1px 0 5px; cursor: pointer; font-size: 12.5px; line-height: 1.35; max-width: 100%; }
+.pc .quote:hover { background: rgba(0,0,0,.08); }
+.pc .quote b { display: block; font-size: 12px; }
+.pc .quote span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: #555; white-space: normal; }
+.pc .rplbar { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; padding: 5px 8px; background: #f2f7fc; border-left: 3px solid var(--btn); border-radius: 4px; font-size: 12.5px; }
+.pc .rplbar .ic svg { width: 14px; height: 14px; color: var(--btn); display: block; }
+.pc .rplbar .q { flex: 1; min-width: 0; }
+.pc .rplbar .q b { display: block; font-size: 12px; }
+.pc .rplbar .q span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #555; }
+.pc .rplbar button { background: none; border: 0; color: #888; font-size: 14px; cursor: pointer; padding: 2px 4px; }
+.pc .rplbar button:hover { color: var(--red-ink); }
+.pc .pop .bwrap { max-width: 72%; }
+.pc .rpop button.emo { width: 36px; height: 36px; flex: none; display: inline-flex; align-items: center; justify-content: center; margin: 0; }
+.pc .rpop .emo svg, .pc .rbtn .emo svg, .pc .rcorner .rc .emo svg { width: 100%; height: 100%; display: block; }
+.pc .m.me:last-of-type .rbtn { margin-bottom: 0; }
+@media (max-width: 760px) { .pc .bwrap, .pc .pop .bwrap { max-width: 72%; } }
+/* v56: compact reaction popup (smaller icons, no big gaps) */
+.pc .rpop { gap: 0; padding: 2px 4px; border-radius: 18px; bottom: calc(100% + 6px); }
+.pc .rpop button.emo { width: 27px; height: 27px; padding: 0; }
+.pc .rpop button.emo span.emo { width: 21px !important; height: 21px !important; }
+.pc .rpop button.emo:hover { transform: scale(1.25) translateY(-2px); }
+.pc .rpop button.emo span.emo, .pc .rpop button.emo svg { display: block; }
+.pc .rcorner { z-index: 7; } /* v56: the reaction popup stays above the Reply / ... buttons */
+
+/* v58: chat-only app (chat.html) - no CRM menu, Chat only */
+body.chat-app .menubar, body.chat-app .brand + .userbox .ulinks a { display: none; }
+
+/* v63: phone layout - no zoom / no sideways drift, 16px inputs (iOS zooms in on smaller ones), slim message toast */
+@media (max-width: 760px) {
+  html, body { overflow-x: hidden; max-width: 100vw; touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+  .pc.chat, .pc .center, .pc .left { max-width: 100vw; min-width: 0; overflow-x: hidden; }
+  .pc input, .pc textarea, .pc select { font-size: 16px; }
+  .pc .ptoast { width: auto; max-width: calc(100vw - 32px); padding: 4px 12px 4px 8px; gap: 6px; font-size: 12px; line-height: 1.3; border-radius: 16px; border-left-width: 1px; top: calc(env(safe-area-inset-top, 0px) + 6px); align-items: center; box-shadow: 0 3px 10px rgba(0,0,0,.18); }
+  .pc .ptoast svg, .pc .ptoast img { width: 20px; height: 20px; flex: none; }
+  .pc .ptoast > div { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .pc .ptoast b { display: inline; margin-right: 6px; }
+}
+
+/* v70: BUZZ shakes harder + longer; the page shakes a little too */
+@keyframes pcshake { 0%,100% { transform: translate(0,0) rotate(0) }
+  5% { transform: translate(-18px,6px) rotate(-1.5deg) } 10% { transform: translate(17px,-8px) rotate(1.5deg) } 15% { transform: translate(-16px,-6px) rotate(-1deg) }
+  20% { transform: translate(16px,8px) rotate(1deg) } 25% { transform: translate(-15px,4px) rotate(-1.5deg) } 30% { transform: translate(14px,-7px) rotate(1deg) }
+  35% { transform: translate(-14px,6px) } 40% { transform: translate(13px,-5px) rotate(1deg) } 45% { transform: translate(-12px,-6px) rotate(-1deg) }
+  50% { transform: translate(12px,6px) } 55% { transform: translate(-11px,4px) rotate(-1deg) } 60% { transform: translate(10px,-5px) }
+  65% { transform: translate(-9px,4px) } 70% { transform: translate(8px,-4px) } 75% { transform: translate(-7px,3px) } 80% { transform: translate(6px,-3px) }
+  85% { transform: translate(-4px,2px) } 90% { transform: translate(3px,-2px) } 95% { transform: translate(-2px,1px) } }
+.pcshake { animation: pcshake 1.5s linear; }
+@keyframes pcshake2 { 0%,100% { transform: translate(0,0) } 10% { transform: translate(-6px,2px) } 20% { transform: translate(6px,-2px) } 30% { transform: translate(-5px,-2px) } 40% { transform: translate(5px,2px) } 50% { transform: translate(-4px,1px) } 60% { transform: translate(4px,-1px) } 70% { transform: translate(-3px,1px) } 80% { transform: translate(2px,-1px) } 90% { transform: translate(-1px,0) } }
+.pcshake2 { animation: pcshake2 1.2s linear; }
+
+/* v70: ❤️ / 💋 buttons next to BUZZ */
+.pc .fxb { background: #fff5f8; border: 1px solid #f3c2d1; border-radius: 4px; padding: 1px 5px; font-size: 14px; line-height: 20px; margin-left: 3px; }
+.pc .fxb:hover { background: #ffe4ee; transform: scale(1.1); }
+.pc .phead .pfx { font-size: 12px; padding: 1px 3px; }
+.pc .buzzline.heart { color: #e0245e; }
+.pc .buzzline.kiss { color: #c3123a; }
+
+/* v70: full screen effects (above everything, click to close) */
+.pcfx { position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; pointer-events: auto; cursor: pointer; }
+.pcfx .ht { position: absolute; bottom: -60px; line-height: 1; opacity: 0; animation-name: pcfly; animation-timing-function: cubic-bezier(.3,.6,.4,1); animation-fill-mode: both; will-change: transform, opacity; user-select: none; }
+@keyframes pcfly { 0% { transform: translate(0,0) scale(.4) rotate(0); opacity: 0 } 8% { opacity: 1 } 60% { opacity: 1 }
+  100% { transform: translate(var(--dx), -112vh) scale(1.15) rotate(var(--rt)); opacity: 0 } }
+.pcfx .bigheart { position: absolute; left: 50%; top: 50%; font-size: 150px; line-height: 1; transform: translate(-50%,-50%) scale(0); animation: pcbig 2.2s ease-out .15s both; filter: drop-shadow(0 6px 18px rgba(224,36,94,.45)); }
+@keyframes pcbig { 0% { transform: translate(-50%,-50%) scale(0); opacity: 0 } 18% { transform: translate(-50%,-50%) scale(1.25); opacity: 1 } 28% { transform: translate(-50%,-50%) scale(.95) }
+  38% { transform: translate(-50%,-50%) scale(1.12) } 48% { transform: translate(-50%,-50%) scale(1) } 75% { opacity: 1 } 100% { transform: translate(-50%,-50%) scale(1.4); opacity: 0 } }
+.pcfx .kiss { position: absolute; width: 190px; transform: translate(-50%,-50%) rotate(var(--r)) scale(calc(var(--s) * 2.6)); opacity: 0; animation: pckiss 4.2s ease-out both; }
+.pcfx .kiss svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 2px 3px rgba(120,0,30,.25)); }
+@keyframes pckiss { 0% { transform: translate(-50%,-50%) rotate(var(--r)) scale(calc(var(--s) * 2.6)); opacity: 0 }
+  8% { transform: translate(-50%,-50%) rotate(var(--r)) scale(calc(var(--s) * .92)); opacity: .95 } 12% { transform: translate(-50%,-50%) rotate(var(--r)) scale(var(--s)); opacity: .92 }
+  75% { opacity: .85 } 100% { transform: translate(-50%,-50%) rotate(var(--r)) scale(var(--s)); opacity: 0 } }
+.pcfx .chut { position: absolute; left: 50%; top: 66%; transform: translate(-50%,-50%); font: 900 54px/1 Arial, sans-serif; color: #e0244a; letter-spacing: 2px;
+  text-shadow: 0 3px 0 #fff, 0 0 18px rgba(255,255,255,.9); animation: pcchut 2.6s ease-out .1s both; }
+@keyframes pcchut { 0% { transform: translate(-50%,-50%) scale(.2); opacity: 0 } 15% { transform: translate(-50%,-50%) scale(1.2); opacity: 1 } 25% { transform: translate(-50%,-50%) scale(1) } 75% { opacity: 1 } 100% { opacity: 0; transform: translate(-50%,-60%) scale(1) } }
+@media (max-width: 760px) { .pcfx .kiss { width: 120px; } .pcfx .bigheart { font-size: 100px; } .pcfx .chut { font-size: 40px; } }
+@media (prefers-reduced-motion: reduce) { .pcshake, .pcshake2 { animation-duration: .4s; } }
+
+/* v73: BUZZ is an icon now; 5 small effect buttons (BUZZ, tim, Chụt, I will kill you, mưa) */
+.pc .fxb { background: #fff5f8; border: 1px solid #f3c2d1; border-radius: 4px; padding: 0 4px; font-size: 13px; line-height: 22px; height: 24px; margin-left: 2px; min-width: 26px; }
+.pc .fxb.fxbz { color: #c62828; background: #fff3f3; border-color: #f1b5b5; }
+.pc .fxb svg, .pc .pfx svg { display: block; margin: auto; }
+.pc .phead .pfx { font-size: 11.5px; padding: 1px 2px; opacity: 1; }
+.pc .phead .pfx.fxbz { color: #fff; }
+.pc .phead .pfx.fxbz svg { width: 14px; height: 14px; }
+.pc .buzzline.angry { color: #b71c1c; }
+.pc .buzzline.rain { color: #455a64; }
+/* v73: the ⋯ menu inside a small chat window: the items were white on white */
+.pc .phead .menu button { color: var(--ink); opacity: 1; padding: 7px 14px; font-size: 13.5px; line-height: 1.3; text-align: left; border-radius: 0; }
+.pc .phead .menu button:hover { background: #f1f6fb; }
+.pc .phead .menu .danger { color: var(--red-ink); }
+.pc .phead .menu { cursor: default; font-weight: 400; }
+
+/* v73: "I WILL KILL YOU!!!" */
+.pcfx .redflash { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(255,0,0,0) 35%, rgba(200,0,0,.55) 100%); animation: pcred .45s ease-in-out 6 alternate; }
+@keyframes pcred { from { opacity: .25 } to { opacity: 1 } }
+.pcfx .ang { position: absolute; line-height: 1; opacity: 0; transform: scale(0) rotate(var(--rt)); animation: pcpop 1.6s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes pcpop { 0% { transform: scale(0) rotate(var(--rt)); opacity: 0 } 20% { transform: scale(1.25) rotate(var(--rt)); opacity: 1 } 35% { transform: scale(1) rotate(var(--rt)) } 80% { opacity: 1 } 100% { transform: scale(1.1) rotate(var(--rt)) translateY(-20px); opacity: 0 } }
+.pcfx .kill { position: absolute; left: 50%; top: 46%; transform: translate(-50%,-50%); white-space: nowrap; font: 900 64px/1 Impact, 'Arial Black', Arial, sans-serif; color: #ff1744; letter-spacing: 2px;
+  -webkit-text-stroke: 3px #3b0000; text-shadow: 0 5px 0 #3b0000, 0 0 30px rgba(255,255,255,.8); animation: pckill 4.6s linear both; }
+@keyframes pckill { 0% { transform: translate(-50%,-50%) scale(.2); opacity: 0 } 8% { transform: translate(-50%,-50%) scale(1.2); opacity: 1 }
+  10%,30%,50%,70% { transform: translate(-52%,-49%) scale(1) rotate(-2deg) } 20%,40%,60%,80% { transform: translate(-48%,-51%) scale(1.04) rotate(2deg) } 90% { opacity: 1 } 100% { transform: translate(-50%,-50%) scale(1); opacity: 0 } }
+
+/* v73: "Buồn muốn khóc... mưa rơi tõng tõng" */
+.pcfx .gloomsky { position: absolute; inset: 0; background: rgba(55,71,90,.42); animation: pcfadein .6s ease-out both; }
+@keyframes pcfadein { from { opacity: 0 } to { opacity: 1 } }
+.pcfx .rd { position: absolute; top: -40px; width: 2px; border-radius: 2px; background: linear-gradient(rgba(144,202,249,0), #90caf9); animation-name: pcrain; animation-timing-function: linear; animation-iteration-count: 4; }
+@keyframes pcrain { from { transform: translate(0, 0) } to { transform: translate(-30px, 110vh) } }
+.pcfx .sadcloud { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); text-align: center; animation: pcsad 5.8s ease-in-out both; }
+.pcfx .sadcloud .cl { display: block; font-size: 120px; line-height: 1; }
+.pcfx .sadcloud .cry { display: block; font-size: 80px; line-height: 1; margin-top: -10px; animation: pcsob .5s ease-in-out infinite alternate; }
+@keyframes pcsob { from { transform: translateY(0) } to { transform: translateY(5px) rotate(-3deg) } }
+@keyframes pcsad { 0% { opacity: 0; transform: translate(-50%, -30px) } 12% { opacity: 1; transform: translate(-50%, 0) } 88% { opacity: 1 } 100% { opacity: 0 } }
+.pcfx .saytext { position: absolute; left: 50%; top: 66%; transform: translateX(-50%); text-align: center; white-space: nowrap; font: 800 40px/1.15 'Segoe UI', Arial, sans-serif; color: #fff;
+  text-shadow: 0 2px 8px rgba(0,0,0,.45); animation: pcsad 5.8s ease-in-out .3s both; }
+.pcfx .saytext small { font-size: 24px; font-weight: 700; }
+@media (max-width: 760px) { .pcfx .kill { font-size: 34px; } .pcfx .sadcloud .cl { font-size: 80px; } .pcfx .sadcloud .cry { font-size: 54px; } .pcfx .saytext { font-size: 24px; } .pcfx .saytext small { font-size: 16px; } }
+
+/* v75: phone - the 5 effect buttons (BUZZ, tim, Chụt, 😡, 🌧️) did not fit in the chat header: one button opens them as a list */
+.pc .chead .fxg { display: inline-flex; flex: none; align-items: center; }
+.pc .chead .fxtog { display: none; color: #c62828; }
+.pc .chead .fxtog .car { font-size: 10px; margin-left: -2px; }
+.pc .fxmenu { min-width: 0; width: max-content; max-width: calc(100vw - 24px); }
+.pc .fxmenu button { display: flex; align-items: center; gap: 10px; padding: 10px 16px; font-size: 15px; }
+.pc .fxmenu .fi { width: 24px; text-align: center; font-size: 18px; display: inline-flex; justify-content: center; }
+.pc .fxmenu .fxbz .fi { color: #c62828; }
+.pc .fxmenu .fi svg { width: 18px; height: 18px; }
+@media (max-width: 760px) {
+  .pc .chead { gap: 6px; padding: 7px 8px; }
+  .pc .chead > div[style*="min-width:0"] { flex: 1; overflow: hidden; }
+  .pc .chead .ttl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+  .pc .chead .sp { display: none; }
+  .pc .chead .fxg { display: none; }
+  .pc .chead .fxtog { display: inline-flex; flex: none; }
+  .pc .chead > .ibtn { flex: none; padding: 4px 5px; }
+}
+
+/* v76-v77: small chat windows (pop-up): small text, a low message box and small tools, so many earlier messages fit */
+.pc .pop .msgs { font-size: calc(13px + var(--pcfd, 0px)); line-height: 1.34; padding: 5px 7px; }
+.pc .pop .m { margin: 2px 0; gap: 5px; }
+.pc .pop .m .pic.s26 { width: 20px; height: 20px; font-size: 10px; }
+.pc .pop .bub { padding: 3px 7px; border-radius: 8px; }
+.pc .pop .bub .who { font-size: 10.5px; margin-bottom: 0; }
+.pc .pop .tm { font-size: 9.5px; margin-top: 2px; margin-left: 6px; }
+.pc .pop .quote { font-size: 11px; padding: 2px 6px; margin-bottom: 3px; }
+.pc .pop .quote b { font-size: 10.5px; }
+.pc .pop .day, .pc .pop .sys, .pc .pop .buzzline { font-size: 10.5px; }
+.pc .pop .bub.bigemo .emo { width: 30px; height: 30px; }
+.pc .pop .stk svg { width: 64px; height: 64px; }
+.pc .pop .imgw img { max-width: 140px; max-height: 140px; }
+.pc .pop .phead .nm { font-size: 13px; }
+.pc .pop .crow textarea { font-size: calc(13px + var(--pcfd, 0px)); height: 28px; max-height: 64px; padding: 4px 7px; line-height: 1.3; }
+.pc .pop .tools .ibtn { padding: 1px 3px; }
+.pc .pop .tools .ibtn svg { width: 16px; height: 16px; }
+.pc .pop .tools .ibtn.fmt { min-width: 20px; font-size: 12px; padding: 1px 4px; }
+.pc .pop .tools .ibtn.fmt b, .pc .pop .tools .ibtn.fmt i, .pc .pop .tools .ibtn.fmt s { font-size: 12.5px; }
+.pc .pop .send { padding: 4px 9px; font-size: 12px; }
+.pc .pop .comp { padding: 4px 7px; gap: 3px; }
+/* v76: leaderboard badge next to a name */
+.pc .cbdg { display: inline-flex; margin-left: 4px; line-height: 1; cursor: help; vertical-align: -2px; }
+.pc .cbdg + .cbdg { margin-left: 1px; }
+.pc .phead .cbdg .crown { filter: drop-shadow(0 0 1px rgba(255,255,255,.9)); }
+/* v77: the original message you jump to from a reply blinks */
+.pc .m.hl .bub, .pc .m.hl .stk, .pc .m.hl .file, .pc .m.hl .imgw { animation: pc-hl 1s ease-in-out 3; }
+@keyframes pc-hl { 50% { outline-color: transparent; box-shadow: 0 0 0 4px rgba(255,207,63,.45); } }
+
+/* v78: chat text size A- / A+ (saved on this device); the Chat page follows too */
+@media (min-width: 761px) { .pc.chat .msgs { font-size: calc(14.5px + var(--pcfd, 0px)); } .pc.chat .crow textarea { font-size: calc(15px + var(--pcfd, 0px)); } }
+@media (max-width: 760px) { .pc.chat .msgs { font-size: calc(14.5px + var(--pcfd, 0px)); } }
+.pc .fsb { display: inline-flex; gap: 2px; margin-right: 4px; }
+.pc .fsb button { font-size: 11px !important; font-weight: 700; padding: 2px 5px !important; border-radius: 3px; line-height: 1.1; }
+.pc .lrow .fsb button { background: #fff; border: 1px solid var(--line); color: var(--link); cursor: pointer; }
+.pc .fsb button:disabled { opacity: .35 !important; cursor: default; }
+/* v78: when a window is narrow, the 5 effect buttons fold into one */
+.pc .phead .pfxg { display: inline-flex; align-items: center; }
+.pc .phead .pfxtog { display: none; }
+.pc .phead .pfxtog .car { font-size: 9px; margin-left: 1px; }
+.pc .phead .pfxtog svg { width: 14px; height: 14px; display: inline-block; vertical-align: -2px; }
+@container (max-width: 320px) { .pc .phead .pfxg { display: none; } .pc .phead .pfxtog { display: inline-block; } }
+.pc .phead .fxmenu { right: 40px; }
+/* v78: "đang gõ…" */
+.pc .typing { display: flex; align-items: center; gap: 7px; margin: 4px 0 2px; color: #7a8794; font-size: .86em; font-style: italic; }
+.pc .typing .dots { display: inline-flex; gap: 3px; background: #f3f5f8; border: 1px solid #e3e7ec; border-radius: 10px; padding: 6px 8px; font-style: normal; flex: none; }
+.pc .typing .dots i { width: 5px; height: 5px; border-radius: 50%; background: #9aa6b2; animation: tydot 1.1s infinite ease-in-out; }
+.pc .typing .dots i:nth-child(2) { animation-delay: .15s; } .pc .typing .dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes tydot { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-4px); opacity: 1; } }
+.pc .typing .tx { animation: tyin .35s ease-out; }
+@keyframes tyin { from { opacity: 0; transform: translateY(4px); } }
+.pc .tyh { color: #2fa36b; font-style: italic; }
+.pc .phead .tyh { color: #c9f2d9; }
+
+/* v87: the reaction pill sits ON the bottom corner of the bubble (absolute, see v52 .rcorner) - the bubble keeps its size;
+   a message with a pill keeps 15px under it so the pill never covers the next / previous message (small windows too) */
+.pc .m.hasr, .pc .pop .m.hasr { margin-bottom: 15px; }
+.pc .m.hasr + .m.cont { margin-top: 0; }
+
+/* v79: unread in a small chat window = golden shining border (no spinning) */
+.pc .pop.glow { box-shadow: 0 0 0 2px #ffca28, 0 0 14px 3px rgba(255,193,7,.7); animation: pcGlow 1.8s ease-in-out infinite; }
+@keyframes pcGlow { 50% { box-shadow: 0 0 0 2px #ffe082, 0 0 24px 7px rgba(255,193,7,.95); } }
+@media (prefers-reduced-motion: reduce) { .pc .pop.glow { animation: none; } }
+/* v79: Bạn bè list: one short line per person, more people fit */
+.pc .conv.bud { padding: 4px 10px; gap: 7px; min-height: 30px; }
+.pc .conv.bud .face, .pc .conv.bud .gface { width: 18px; height: 18px; }
+.pc .conv.bud .bn { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; max-width: 60%; }
+.pc .conv.bud .bst { font-size: 12px; font-style: italic; color: #8a8a8a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1 1 0; min-width: 0; }
+.pc .conv.bud.unread { background: #fff8e1; }
+.pc .conv.bud.unread .bn { font-weight: 700; }
+.pc .conv.bud .ub { margin-left: auto; }
+.pc .grp-h { padding-top: 5px; padding-bottom: 4px; }
+/* v79: "Bạn nhớ xem tin nhắn của …" in the middle of the page */
+.pcrem-wrap { position: fixed; left: 50%; top: 150px; transform: translateX(-50%); z-index: 90; width: 460px; max-width: calc(100vw - 32px); }
+.pcrem { position: relative; background: #fff; border: 2px solid #ffc107; border-radius: 10px; box-shadow: 0 12px 40px rgba(0,0,0,.25); padding: 16px 18px 14px; font-size: 14px; animation: pcDrop .35s ease-out; }
+@keyframes pcDrop { from { transform: translateY(-14px); opacity: 0; } }
+.pcrem .t { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; color: var(--blue, #1b6a9c); }
+.pcrem .bell { font-size: 22px; display: inline-block; animation: pcRing 1.4s ease-in-out infinite; transform-origin: 50% 10%; }
+@keyframes pcRing { 0%,60%,100% { transform: rotate(0); } 10% { transform: rotate(16deg); } 20% { transform: rotate(-14deg); } 30% { transform: rotate(10deg); } 40% { transform: rotate(-6deg); } }
+.pcrem .sub { color: #6b7785; font-size: 13px; margin: 2px 0 12px 32px; }
+.pcrem .people { display: flex; flex-wrap: wrap; gap: 8px; margin-left: 32px; }
+.pcrem .who { display: inline-flex; align-items: center; gap: 7px; border: 1px solid #ffd54f; background: #fffbea; border-radius: 20px; padding: 4px 12px 4px 5px; font-weight: 600; font-size: 14px; cursor: pointer; color: inherit; }
+.pcrem .who:hover { background: #fff3c4; }
+.pcrem .who svg { width: 22px; height: 22px; pointer-events: none; }
+.pcrem .who b { background: #e53935; color: #fff; border-radius: 9px; padding: 0 6px; font-size: 12px; }
+.pcrem .foot { margin: 14px 0 0 32px; color: #6b7785; font-size: 13px; }
+.pcrem .x { position: absolute; right: 10px; top: 8px; border: 0; background: none; font-size: 16px; color: #999; cursor: pointer; }
+
+/* v79: emoticon picker - bigger, cleaner, the face under the mouse plays its animation and shows big at the bottom */
+.pc .egrid { grid-template-columns: repeat(8, 1fr); gap: 3px; padding: 8px; max-height: 250px; }
+.pc .egrid button { border: 0; border-radius: 10px; padding: 4px; transition: background .12s, transform .12s; cursor: pointer; }
+.pc .egrid button:hover { background: #fff4cc; transform: scale(1.18); border-color: transparent; position: relative; z-index: 2; }
+.pc .ehint { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.pc .ehint .ehbig { width: 32px; height: 32px; flex: none; }
+.pc .ehint .ehbig svg { width: 100%; height: 100%; overflow: visible; }
+.pc .ehint b { font-size: 13px; color: var(--ink); }
+.pc .ehint code { font-size: 12px; color: var(--muted); background: #f3f5f8; border-radius: 4px; padding: 1px 6px; }
+.pc .ehint .ehbig .emo-svg .em-body, .pc .ehint .ehbig .emo-svg g { animation-iteration-count: infinite !important; }
+.pc .emo-svg .em-tick { transform-box: view-box; transform-origin: 30px 30.4px; }
+
+/* v79: new stickers (stickers2.js): a few moves in a message, non-stop while the mouse is on it in the picker */
+.pc .stk2 g[class] { transform-box: fill-box; transform-origin: center; }
+.pc .stk2 .sa-body { transform-origin: 50% 90%; } .pc .stk2 .sa-wave { transform-origin: 0% 100%; } .pc .stk2 .sa-tick { transform-box: fill-box; transform-origin: 50% 100%; }
+.pc .stk2 .sa-dots circle { animation: stDots 1.2s ease-in-out infinite; } .pc .stk2 .sa-dots circle:nth-child(2) { animation-delay: .2s; } .pc .stk2 .sa-dots circle:nth-child(3) { animation-delay: .4s; }
+.pc .stk .sa-bob { animation: stBob 1.4s ease-in-out 3; }
+.pc .sgrid button:hover .sa-bob, .pc .stk-demo .sa-bob { animation: stBob 1.4s ease-in-out infinite; }
+.pc .stk .sa-float { animation: stFloat 2.4s ease-in-out 3; }
+.pc .sgrid button:hover .sa-float, .pc .stk-demo .sa-float { animation: stFloat 2.4s ease-in-out infinite; }
+.pc .stk .sa-shake { animation: stShake .35s ease-in-out 3; }
+.pc .sgrid button:hover .sa-shake, .pc .stk-demo .sa-shake { animation: stShake .35s ease-in-out infinite; }
+.pc .stk .sa-shiver { animation: stShiver .15s linear 3; }
+.pc .sgrid button:hover .sa-shiver, .pc .stk-demo .sa-shiver { animation: stShiver .15s linear infinite; }
+.pc .stk .sa-jump { animation: stJump .7s ease-in-out 3; }
+.pc .sgrid button:hover .sa-jump, .pc .stk-demo .sa-jump { animation: stJump .7s ease-in-out infinite; }
+.pc .stk .sa-melt { animation: stMelt 2.4s ease-in-out 3; }
+.pc .sgrid button:hover .sa-melt, .pc .stk-demo .sa-melt { animation: stMelt 2.4s ease-in-out infinite; }
+.pc .stk .sa-breathe { animation: stBreathe 2.6s ease-in-out 3; }
+.pc .sgrid button:hover .sa-breathe, .pc .stk-demo .sa-breathe { animation: stBreathe 2.6s ease-in-out infinite; }
+.pc .stk .sa-blow { animation: stBlow 1.6s ease-in-out 3; }
+.pc .sgrid button:hover .sa-blow, .pc .stk-demo .sa-blow { animation: stBlow 1.6s ease-in-out infinite; }
+.pc .stk .sa-bow { animation: stBow 1.6s ease-in-out 3; }
+.pc .sgrid button:hover .sa-bow, .pc .stk-demo .sa-bow { animation: stBow 1.6s ease-in-out infinite; }
+.pc .stk .sa-tear { animation: stTear 1.2s ease-in 3; }
+.pc .sgrid button:hover .sa-tear, .pc .stk-demo .sa-tear { animation: stTear 1.2s ease-in infinite; }
+.pc .stk .sa-drip { animation: stDrip 1.4s ease-in 3; }
+.pc .sgrid button:hover .sa-drip, .pc .stk-demo .sa-drip { animation: stDrip 1.4s ease-in infinite; }
+.pc .stk .sa-rise { animation: stRise 2s ease-out 3; }
+.pc .sgrid button:hover .sa-rise, .pc .stk-demo .sa-rise { animation: stRise 2s ease-out infinite; }
+.pc .stk .sa-twinkle { animation: stTwinkle 1.2s ease-in-out 3; }
+.pc .sgrid button:hover .sa-twinkle, .pc .stk-demo .sa-twinkle { animation: stTwinkle 1.2s ease-in-out infinite; }
+.pc .stk .sa-blink { animation: stTwinkle .9s steps(2) 3; }
+.pc .sgrid button:hover .sa-blink, .pc .stk-demo .sa-blink { animation: stTwinkle .9s steps(2) infinite; }
+.pc .stk .sa-ring { animation: stRing .3s linear 3; }
+.pc .sgrid button:hover .sa-ring, .pc .stk-demo .sa-ring { animation: stRing .3s linear infinite; }
+.pc .stk .sa-pop { animation: stPop 1.6s ease-in-out 3; }
+.pc .sgrid button:hover .sa-pop, .pc .stk-demo .sa-pop { animation: stPop 1.6s ease-in-out infinite; }
+.pc .stk .sa-fly { animation: stFly 1.8s ease-in-out 3; }
+.pc .sgrid button:hover .sa-fly, .pc .stk-demo .sa-fly { animation: stFly 1.8s ease-in-out infinite; }
+.pc .stk .sa-rain { animation: stRain 1s linear 3; }
+.pc .sgrid button:hover .sa-rain, .pc .stk-demo .sa-rain { animation: stRain 1s linear infinite; }
+.pc .stk .sa-tick { animation: stSpin 2s steps(12) 3; }
+.pc .sgrid button:hover .sa-tick, .pc .stk-demo .sa-tick { animation: stSpin 2s steps(12) infinite; }
+.pc .stk .sa-wave { animation: stWave .7s ease-in-out 3; }
+.pc .sgrid button:hover .sa-wave, .pc .stk-demo .sa-wave { animation: stWave .7s ease-in-out infinite; }
+.pc .stk .sa-soul { animation: stSoul 2.6s ease-out 3; }
+.pc .sgrid button:hover .sa-soul, .pc .stk-demo .sa-soul { animation: stSoul 2.6s ease-out infinite; }
+.pc .stk .sa-flicker { animation: stFlicker .5s ease-in-out 3; }
+.pc .sgrid button:hover .sa-flicker, .pc .stk-demo .sa-flicker { animation: stFlicker .5s ease-in-out infinite; }
+.pc .stk .sa-spin { animation: stSpin 8s linear 3; }
+.pc .sgrid button:hover .sa-spin, .pc .stk-demo .sa-spin { animation: stSpin 8s linear infinite; }
+.pc .stk .sa-wavy { animation: stTwinkle 1s ease-in-out 3; }
+.pc .sgrid button:hover .sa-wavy, .pc .stk-demo .sa-wavy { animation: stTwinkle 1s ease-in-out infinite; }
+.pc .stk .sa-flash { animation: stFlash 1.2s steps(1) 3; }
+.pc .sgrid button:hover .sa-flash, .pc .stk-demo .sa-flash { animation: stFlash 1.2s steps(1) infinite; }
+.pc .stk .sa-write { animation: stWrite .6s ease-in-out 3; }
+.pc .sgrid button:hover .sa-write, .pc .stk-demo .sa-write { animation: stWrite .6s ease-in-out infinite; }
+.pc .stk .sa-look { animation: stLook 2s ease-in-out 3; }
+.pc .sgrid button:hover .sa-look, .pc .stk-demo .sa-look { animation: stLook 2s ease-in-out infinite; }
+.pc .stk .sa-slide { animation: stSlide 2.4s ease-in-out 3; }
+.pc .sgrid button:hover .sa-slide, .pc .stk-demo .sa-slide { animation: stSlide 2.4s ease-in-out infinite; }
+@keyframes stBob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-3px) } }
+@keyframes stFloat { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-4px) } }
+@keyframes stShake { 0%,100% { transform: rotate(0) } 25% { transform: rotate(-5deg) } 75% { transform: rotate(5deg) } }
+@keyframes stShiver { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-1.2px) } 75% { transform: translateX(1.2px) } }
+@keyframes stJump { 0%,100% { transform: translateY(0) scale(1,1) } 20% { transform: translateY(0) scale(1.06,.92) } 55% { transform: translateY(-9px) scale(.96,1.05) } }
+@keyframes stMelt { 0%,100% { transform: scale(1,1) } 50% { transform: scale(1.08,.86) } }
+@keyframes stBreathe { 0%,100% { transform: scale(1) } 50% { transform: scale(1.04,.97) } }
+@keyframes stBlow { 0%,100% { transform: translateX(0) rotate(0) } 50% { transform: translateX(5px) rotate(4deg) } }
+@keyframes stBow { 0%,100% { transform: rotate(0) } 40%,60% { transform: rotate(14deg) } }
+@keyframes stTear { 0%,100% { transform: translateY(0); opacity: 1 } 70% { transform: translateY(5px); opacity: .25 } 71% { transform: translateY(-3px); opacity: 0 } }
+@keyframes stDrip { 0%,100% { transform: translateY(0); opacity: 1 } 70% { transform: translateY(8px); opacity: .2 } 71% { transform: translateY(-3px); opacity: 0 } }
+@keyframes stRise { 0%,100% { transform: translateY(0); opacity: 1 } 70% { transform: translateY(-8px); opacity: .15 } 71% { transform: translateY(5px); opacity: 0 } }
+@keyframes stTwinkle { 0%,100% { opacity: 1; transform: scale(1) } 50% { opacity: .35; transform: scale(.8) } }
+@keyframes stRing { 0%,100% { transform: rotate(0) } 25% { transform: rotate(-12deg) } 75% { transform: rotate(12deg) } }
+@keyframes stPop { 0%,100% { transform: scale(1) } 15% { transform: scale(1.25) } 30% { transform: scale(.95) } 45% { transform: scale(1) } }
+@keyframes stFly { 0%,100% { transform: translate(0,0) rotate(0) } 50% { transform: translate(6px,-6px) rotate(10deg) } }
+@keyframes stRain { 0%,100% { transform: translateY(0); opacity: 1 } 70% { transform: translateY(6px); opacity: .3 } 71% { transform: translateY(-5px); opacity: 0 } }
+@keyframes stSpin { to { transform: rotate(360deg) } }
+@keyframes stWave { 0%,100% { transform: rotate(0) } 50% { transform: rotate(-22deg) } }
+@keyframes stSoul { 0%,100% { transform: translateY(0); opacity: .95 } 70% { transform: translateY(-14px); opacity: .1 } 71% { transform: translateY(6px); opacity: 0 } }
+@keyframes stFlicker { 0%,100% { transform: scaleY(1) } 50% { transform: scaleY(1.08) skewX(2deg) } }
+@keyframes stFlash { 0%,60%,100% { opacity: 1 } 70%,90% { opacity: .1 } }
+@keyframes stWrite { 0%,100% { transform: translate(0,0) } 50% { transform: translate(-4px,1px) } }
+@keyframes stLook { 0%,100% { transform: translate(0,0) } 50% { transform: translate(-5px,-3px) } }
+@keyframes stSlide { 0%,100% { transform: translateY(0) } 40%,55% { transform: translateY(-6px) } }
+@keyframes stDots { 0%,60%,100% { opacity: .3 } 30% { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) { .pc .stk2 * { animation: none !important; } }
+
+/* v79: reactions = one small pill (up to 3 icons + total) */
+.pc .rc.rcall { display: inline-flex; align-items: center; gap: 2px; padding: 1px 6px 1px 3px; border-radius: 12px; line-height: 18px; }
+.pc .rc.rcall .rics { display: inline-flex; }
+.pc .rc.rcall .rics .emo { width: 17px !important; height: 17px !important; margin: 0; }
+.pc .rc.rcall .rics .emo + .emo { margin-left: 0; }
+.pc .rc.rcall .rn { font-size: 12px; font-weight: 600; color: #555; margin-left: 4px; }
+.pc .rc.rcall:not(:has(.rn)) { padding-right: 3px; }
+
+/* ======================= v81 ======================= */
+/* "Tin chưa xem" box: small, right above the Friends list (no longer in the middle of the page) */
+.pcrem-wrap { left: auto; right: 16px; top: auto; bottom: 60px; transform: none; width: 290px; max-width: calc(100vw - 32px); }
+.pcrem { padding: 10px 12px 10px; border-width: 1.5px; box-shadow: 0 6px 22px rgba(0,0,0,.18); animation: pcSlideIn .3s ease-out; }
+@keyframes pcSlideIn { from { transform: translateX(24px); opacity: 0; } }
+.pcrem .t { font-size: 14px; gap: 8px; margin-bottom: 8px; } .pcrem .bell { font-size: 16px; }
+.pcrem .people { margin-left: 0; gap: 6px; } .pcrem .who { font-size: 13px; padding: 3px 10px 3px 4px; }
+/* sticker / emoticon picker: one fixed size, tab names on one line, same order */
+.pc .spick { display: flex; flex-direction: column; height: 330px; }
+.pc .stabs { flex: none; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.pc .stabs::-webkit-scrollbar { display: none; }
+.pc .stabs button { flex: none; }
+.pc .spick .egrid, .pc .spick .sgrid { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; align-content: start; }
+.pc .spick .sgrid button { height: 84px; display: flex; align-items: center; justify-content: center; }
+.pc .spick .sgrid.sempty { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 13px; text-align: center; padding: 20px; }
+.pc .spick .ehint { flex: none; min-height: 40px; }
+/* phone: Chat is full screen with "‹ Home"; the Pub Club bars stay hidden there */
+@media (max-width: 760px) {
+  body.chat-on .mtop, body.chat-on .mnav { display: none; }
+  body.chat-on { padding-bottom: 0; }
+  body.chat-on .ptop a.pback { font-weight: 700; background: rgba(255,255,255,.16); border-radius: 12px; padding: 2px 10px; }
+  .pc .spick { height: 300px; }
+}
+
+/* ===================== v87 ===================== */
+/* reaction pill: instant tooltip "who reacted" (no browser title delay) */
+.pc .rc.rcall { position: relative; }
+.pc .rc.rcall .rtip { position: absolute; bottom: calc(100% + 7px); right: -4px; background: #2b2b2b; color: #fff; border-radius: 8px; padding: 6px 9px; font-size: 12px; line-height: 1.5;
+  opacity: 0; visibility: hidden; transform: translateY(4px); transition: opacity .08s, transform .08s, visibility 0s .08s; pointer-events: none; min-width: 140px; max-width: 260px; text-align: left; white-space: normal; z-index: 20; box-shadow: 0 4px 14px rgba(0,0,0,.25); font-weight: 400; }
+.pc .rc.rcall .rtip .rtl { display: flex; gap: 6px; align-items: flex-start; } .pc .rc.rcall .rtip .rtl + .rtl { margin-top: 3px; }
+.pc .rc.rcall .rtip .emo { width: 15px !important; height: 15px !important; flex: none; margin-top: 1px; }
+.pc .m:not(.me) .rc.rcall .rtip { right: auto; left: -4px; }
+@media (hover: hover) { .pc .rc.rcall:hover .rtip { opacity: 1; visibility: visible; transform: translateY(0); transition: opacity .08s, transform .08s; } }
+.pc .imgw { cursor: zoom-in; } .pc .imgw img { transition: filter .15s; } .pc .imgw:hover img { filter: brightness(.93); }
+/* photo viewer (Zalo style) */
+.lbx { position: fixed; inset: 0; background: rgba(12,14,18,.97); z-index: 2000; display: flex; flex-direction: column; color: #fff; user-select: none; animation: lbx-in .15s ease-out; font: 14px/1.45 "Segoe UI", -apple-system, Roboto, Arial, sans-serif; }
+@keyframes lbx-in { from { opacity: 0; } }
+.lbx .lb-top { display: flex; align-items: center; gap: 12px; padding: 12px 18px; font-size: 13.5px; }
+.lbx .lb-who { flex: 1; min-width: 0; font-weight: 600; } .lbx .lb-who small { display: block; color: #aab4be; font-size: 12px; font-weight: 400; }
+.lbx .lb-cnt { color: #c3ccd5; font-size: 13px; }
+.lbx .lb-ib { border: 0; background: rgba(255,255,255,.12); color: #fff; border-radius: 8px; padding: 7px 12px; font: inherit; font-size: 13px; cursor: pointer; text-decoration: none; }
+.lbx .lb-ib:hover { background: rgba(255,255,255,.24); text-decoration: none; }
+.lbx .lb-stage { flex: 1; display: flex; align-items: center; justify-content: center; position: relative; min-height: 0; }
+.lbx .lb-stage img { max-width: 86vw; max-height: 100%; border-radius: 4px; box-shadow: 0 10px 40px rgba(0,0,0,.4); object-fit: contain; }
+.lbx .lb-stage img.lo { filter: blur(2px); min-width: min(60vw, 600px); }
+.lbx .lb-err { position: absolute; bottom: 12px; left: 0; right: 0; text-align: center; color: #ffb4b4; font-size: 13px; }
+.lbx .lb-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; border-radius: 50%; border: 0; background: rgba(255,255,255,.14); color: #fff; font-size: 30px; line-height: 1; cursor: pointer; padding: 0 0 4px; }
+.lbx .lb-nav:hover { background: rgba(255,255,255,.28); } .lbx .lb-nav:disabled { opacity: .2; cursor: default; }
+.lbx .lb-prev { left: 22px; } .lbx .lb-next { right: 22px; }
+.lbx .lb-strip { display: flex; gap: 6px; padding: 10px 12px 16px; overflow-x: auto; justify-content: safe center; }
+.lbx .lb-strip img, .lbx .lb-strip .lb-ph { width: 64px; height: 48px; object-fit: cover; border-radius: 6px; opacity: .45; cursor: pointer; border: 2px solid transparent; flex: none; }
+.lbx .lb-strip .lb-ph { display: flex; align-items: center; justify-content: center; background: #333; }
+.lbx .lb-strip .on { opacity: 1; border-color: #fff; }
+@media (max-width: 760px) { .lbx .lb-nav { display: none; } .lbx .lb-stage img { max-width: 100vw; border-radius: 0; } .lbx .lb-strip img { width: 48px; height: 36px; } .lbx .lb-top { padding: 10px 12px; } }
+/* v87: the round Like button on every message = 20px (like v86 on messages with reactions) */
+.pc .rbtn { width: 20px; height: 20px; } .pc .rbtn svg { width: 12px; height: 12px; } .pc .rbtn .emo { width: 14px !important; height: 14px !important; }
+
+/* v91: Office Important */
+.ti.imp.isnew { background: #fff7d6; }
+.newb { display: inline-block; background: #e5483f; color: #fff; font-size: 10px; font-weight: 800; border-radius: 6px; padding: 0 5px; letter-spacing: .04em; vertical-align: 1px; }
+#impT { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 8px; padding: 8px; font: inherit; resize: vertical; }
+#impG { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.pc .bubble, .pc .bub, .pc .m .bd { -webkit-touch-callout: none; }
+@media (max-width: 700px) { .pc .msgs .bub, .pc .msgs .stk { user-select: none; -webkit-user-select: none; } }
+
+#pcFind { position: fixed; top: 58px; right: 16px; z-index: 9000; display: flex; align-items: center; gap: 4px; background: #fff7d6; border: 1px solid var(--line, #dde5ec); border-radius: 10px; padding: 5px 8px; box-shadow: 0 6px 22px rgba(16,40,64,.2); }
+#pcFind input { width: 220px; height: 26px; border: 1px solid #d5dde5; border-radius: 6px; padding: 0 8px; font: inherit; font-size: 13px; outline: 0; }
+#pcFind .cn { min-width: 46px; text-align: center; font-size: 12px; color: #5d6c7a; }
+#pcFind button { width: 24px; height: 24px; border: 0; background: none; border-radius: 6px; cursor: pointer; color: #5d6c7a; }
+#pcFind button:hover { background: rgba(0,0,0,.08); }
+mark.fnd { background: #ffe58a; color: #111; border-radius: 3px; padding: 0 1px; }
+mark.fnd.cur { background: #ffa21f; }
+
+/* v91: phone views (Notes / To-Do) inside the chat shell, Ảnh/Files/Link panel */
+.pc .rbody .kn-wall { grid-template-columns: 1fr 1fr; gap: 8px; }
+.pc .rbody .kt-wrap { grid-template-columns: 1fr; gap: 8px; }
+.pc .rbody .kt-nav { display: flex; gap: 4px; overflow-x: auto; }
+.pc .rbody .kt-nav button { width: auto; white-space: nowrap; border: 1px solid var(--line); }
+.pc .rbody .kt-nav .kt-h { display: none; }
+.ptabs[hidden] { display: none !important; }
+
+/* v91: Windows app (window.pcApp): no Pub Club header, icon rail on the left, panels like the mockup */
+html.pcapp .topbar, html.pcapp .menubar, html.pcapp .mtop, html.pcapp .mnav, html.pcapp .ver, html.pcapp #annBar:empty { display: none !important; }
+@media (min-width: 761px) {
+  html.pcapp .ptop { display: none; }
+  .pc.chat.app { grid-template-columns: 56px 300px minmax(0, 1fr) 280px; }
+  .pc.chat.app.pn { grid-template-columns: 56px 300px minmax(0, 1fr); }
+  .pc.chat.app.pn .rcol { display: none; }
+  .pc .rail { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; background: #17496a; color: #cfe3f1; }
+  .pc .rail button { position: relative; width: 42px; height: 42px; border: 0; border-radius: 10px; background: none; color: inherit; display: grid; place-items: center; }
+  .pc .rail button svg { width: 22px; height: 22px; }
+  .pc .rail button:hover { background: rgba(255,255,255,.12); }
+  .pc .rail button.on { background: rgba(255,255,255,.2); color: #fff; }
+  .pc .rail .rb { position: absolute; top: 2px; right: 1px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #e5483f; color: #fff; font-size: 10.5px; font-weight: 800; line-height: 16px; text-align: center; }
+  .pc .rail .sp { flex: 1; }
+  .pc .rail .me { cursor: pointer; margin: 6px 0 2px; }
+  .pc .pnl { padding: 14px 18px; overflow-y: auto; flex: 1; min-height: 0; }
+}
+@media (max-width: 760px) { .pc .rail { display: none; } }
+@media (min-width: 761px) and (max-width: 1100px) { .pc.chat.app { grid-template-columns: 56px 260px minmax(0, 1fr); } }
+
+/* v91: BUZZ + the 4 effects live in ONE button with a drop-down (as in the mockup) */
+.pc .chead .fxg { display: none !important; }
+.pc .chead .fxtog { display: inline-flex !important; flex: none; align-items: center; gap: 1px; height: 30px; padding: 0 6px; border: 1px solid #f0b9b6; border-radius: 7px; background: #fff; }
+.pc .chead .fxtog:hover { background: #fdecea; }
+/* pop-up chat window of the Windows app (Yahoo mode): conversation only */
+html.pcpop .pc.chat { grid-template-columns: 1fr !important; border: 0; }
+html.pcpop .pc.chat .left, html.pcpop .pc.chat .rcol, html.pcpop .pc .rail { display: none !important; }
+html.pcpop .pc.chat .center { display: flex !important; }
+html.pcpop .pc .chead .back { display: none; }
+html.pcpop .ptabs { display: none !important; }
+
+/* ================= v92: Windows app skin - same look as the mockup "Cổ điển" (only under html.pcapp) ================= */
+html.pcapp, body.chat-app { --appfont: "Inter", "Segoe UI", system-ui, Arial, sans-serif; }
+body.chat-app, body.chat-app .pc { font-family: var(--appfont); font-size: 13.5px; }
+body.chat-app .ptop { display: none !important; }
+body.chat-app .pc .mycard { background: var(--s-surface); border-bottom: 0; padding: 12px 12px 6px; gap: 10px; align-items: center; }
+body.chat-app .pc .mycard .mtile { position: relative; flex: none; display: block; }
+body.chat-app .pc .mycard .mtile .hpic, body.chat-app .pc .mycard .mtile > .pic, body.chat-app .pc .mycard .mtile img { width: 46px; height: 46px; border-radius: 9px; }
+body.chat-app .pc .mycard .mtile .hpic { font-size: 20px; }
+body.chat-app .pc .mycard .mtile .tbadge { position: absolute; right: -5px; bottom: -5px; width: 17px; height: 17px; background-color: transparent; box-shadow: 0 0 0 2px var(--s-surface); border-radius: 50%; padding: 0; }
+body.chat-app .pc .mycard .who { font-size: 15px; font-weight: 700; }
+body.chat-app .pc .mycard select { margin-left: auto; height: 28px; border-radius: 8px; border: 1px solid var(--s-line); background: var(--s-surface); padding: 0 8px; font: inherit; font-size: 13px; color: var(--s-ink); }
+body.chat-app .pc .mycard .stmsg { width: 100%; border: 0; background: none; padding: 1px 0 0; font: inherit; font-size: 12.5px; color: var(--s-muted); outline: 0; font-style: normal; }
+body.chat-app .pc .lhead { padding: 4px 12px 8px; border-bottom: 0; gap: 8px; }
+body.chat-app .pc .psbox { position: relative; display: flex; align-items: center; background: var(--s-chip); border-radius: 9px; height: 34px; padding: 0 9px; gap: 7px; }
+body.chat-app .pc .psbox svg { width: 16px; height: 16px; color: var(--s-muted); flex: none; }
+body.chat-app .pc .psbox .search { flex: 1; min-width: 0; border: 0; background: none; padding: 0; font: inherit; font-size: 13.5px; outline: 0; }
+body.chat-app .pc .psbox kbd { font: inherit; font-size: 10.5px; color: var(--s-muted); background: var(--s-surface); border: 1px solid var(--s-line); border-radius: 5px; padding: 0 5px; line-height: 16px; }
+body.chat-app .pc .ltab2 { gap: 6px; flex-wrap: nowrap; }
+body.chat-app .pc .ltab2 .sp { flex: 1; }
+body.chat-app .pc .ltab2 .chip { height: 28px; border-radius: 15px; padding: 0 13px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; color: var(--s-ink); border: 1.5px solid var(--s-line); }
+body.chat-app .pc .ltab2 .chip.on { background: var(--s-accent); border-color: var(--s-accent); color: var(--s-accent-ink); }
+body.chat-app .pc .ltab2 .chip .ub { min-width: 17px; text-align: center; }
+body.chat-app .pc .ltab2 .tb { width: 30px; height: 30px; padding: 0; display: grid; place-items: center; border-radius: 8px; color: var(--s-ink2); border: 0; background: none; }
+body.chat-app .pc .ltab2 .tb:hover { background: var(--s-chip); }
+body.chat-app .pc .ltab2 .tb svg { width: 19px; height: 19px; }
+body.chat-app .pc .lhead .lrow:not(.ltab2) .chip { border-radius: 14px; font-size: 12px; padding: 0 10px; height: 24px; }
+body.chat-app .pc .grp-h { background: none; border: 0; font-size: 11px; letter-spacing: .06em; color: var(--s-muted); padding: 10px 14px 3px; font-weight: 700; }
+body.chat-app .pc .conv.bud { padding: 4px 14px; min-height: 30px; border-bottom: 0; gap: 8px; }
+body.chat-app .pc .conv.bud:hover, body.chat-app .pc .conv:hover { background: var(--s-hover); }
+body.chat-app .pc .conv.bud .bn { font-weight: 600; font-size: 13.5px; }
+body.chat-app .pc .conv.bud .bst { font-style: normal; color: var(--s-muted); font-size: 13px; padding-left: 2px; }
+body.chat-app .pc .conv.bud.unread { background: none; }
+body.chat-app .pc .conv { border-bottom: 0; padding: 8px 14px; }
+body.chat-app .pc .ub { background: #d9453f; min-width: 18px; height: 18px; line-height: 18px; text-align: center; border-radius: 9px; font-size: 11.5px; padding: 0 5px; }
+body.chat-app .pc .face { width: 19px; height: 19px; }
+/* bottom bar: icon over label (phone + list window only; the wide 2-column layout uses the left rail) */
+@media (max-width: 760px) {
+  .ptabs.icn { display: flex; border-top: 1px solid var(--s-line); background: var(--s-surface); padding: 4px 4px 6px; }
+}
+.ptabs.icn button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 0 3px; font: inherit; font-size: 11px; font-weight: 600; color: var(--s-muted); position: relative; background: none; border: 0; cursor: pointer; }
+.ptabs.icn button.on { color: var(--s-link); }
+.ptabs.icn .nico { width: 22px; height: 22px; }
+.ptabs.icn .ub { position: absolute; top: 0; left: calc(50% + 5px); }
+.ptabs.icn[hidden] { display: none !important; }
+body.chat-app .pc .mycard .pic.s48 { width: 46px; height: 46px; border-radius: 10px; font-size: 20px; }
+body.chat-app .pc .lhead .ltab2 { margin-top: 2px; }
+
+/* ---- v92 panels (Reminders / Sticky Notes / To-Do / Important) - same design as the mockup ---- */
+body.chat-app .pc .ph { display: flex; align-items: center; gap: 8px; padding: 12px 14px 6px; flex: none; background: var(--s-surface); }
+body.chat-app .pc .ph h3 { margin: 0; font-size: 17px; flex: none; font-weight: 700; color: var(--s-ink); }
+body.chat-app .pc .ph small { color: var(--s-muted); font-size: 11.5px; margin-top: 2px; }
+body.chat-app .pc .rcol, body.chat-app .pc .center { background: var(--s-surface); }
+body.chat-app .pc .rbody { padding: 0; display: flex; flex-direction: column; min-height: 0; flex: 1; overflow-y: auto; }
+body.chat-app .pc .rbody[data-px] > div, body.chat-app .pc #pxHost > div { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; }
+body.chat-app .pc .rbody .pb { flex: 1; overflow: auto; padding: 0 12px 10px; min-height: 0; }
+body.chat-app .pc .sec { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--s-muted); padding: 10px 14px 3px; }
+body.chat-app .pc .sec.red { color: #d9453f; }
+body.chat-app .pc .foot { flex: none; margin-top: auto; padding: 7px 14px; font-size: 11.5px; color: var(--s-muted); border-top: 1px solid var(--s-line); background: var(--s-hover); }
+body.chat-app .pc .ri { display: flex; gap: 10px; align-items: flex-start; padding: 8px 14px; text-decoration: none; color: var(--s-ink); cursor: pointer; }
+body.chat-app .pc .ri:hover { background: var(--s-hover); }
+body.chat-app .pc .ri .rdot { width: 15px; height: 15px; border-radius: 50%; border: 1.7px solid #b3bfca; flex: none; margin-top: 2px; }
+body.chat-app .pc .ri.od .rdot { border-color: #d9453f; }
+body.chat-app .pc .ri b { display: block; font-weight: 600; line-height: 1.3; }
+body.chat-app .pc .ri small { display: block; color: var(--s-muted); font-size: 12px; line-height: 1.35; }
+body.chat-app .pc .ri .cs { color: var(--s-link); font-weight: 600; }
+body.chat-app .pc .ri .go { margin-left: auto; font-size: 11.5px; color: var(--s-link); font-weight: 600; white-space: nowrap; opacity: .85; }
+/* sticky notes */
+body.chat-app .pc .nsearch { width: 100%; box-sizing: border-box; height: 34px; border: 1px solid var(--s-line); border-radius: 9px; padding: 0 11px; margin: 4px 0 10px; font: inherit; font-size: 13px; outline: 0; background: var(--s-surface); }
+body.chat-app .pc .nsearch:focus { border-color: #1b6a9c; box-shadow: 0 0 0 3px rgba(27,106,156,.12); }
+body.chat-app .pc .ng { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+body.chat-app .pc .nc { position: relative; border-radius: 10px; padding: 9px 10px; min-height: 84px; cursor: pointer; border: 1px solid rgba(0,0,0,.07); overflow: hidden; transition: transform .15s, box-shadow .15s; }
+body.chat-app .pc .nc:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(0,0,0,.14); }
+body.chat-app .pc .nc .nt { white-space: pre-wrap; font-size: 12.5px; line-height: 1.4; color: var(--s-ink); max-height: 96px; overflow: hidden; font-family: var(--appfont); }
+body.chat-app .pc .nc .nx { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border: 0; border-radius: 50%; background: rgba(0,0,0,.08); color: #444; font-size: 10px; cursor: pointer; opacity: 0; }
+body.chat-app .pc .nc:hover .nx { opacity: 1; }
+.kpaper { position: fixed; z-index: 9500; height: 300px; background: var(--s-surface); border-radius: 8px; box-shadow: 0 0 0 1px rgba(0,0,0,.25), 0 14px 40px rgba(0,0,0,.35); display: flex; flex-direction: column; overflow: hidden; color: var(--s-ink); font-family: "Inter", "Segoe UI", system-ui, sans-serif; }
+.kpaper .phd { height: 32px; flex: none; background: #f3f1e4; display: flex; align-items: center; padding: 0 6px; gap: 4px; cursor: move; overflow: hidden; }
+.kpaper .phd button { flex: none; width: 28px; height: 26px; border: 0; background: none; border-radius: 5px; cursor: pointer; font-size: 14px; }
+.kpaper .phd button:hover { background: rgba(0,0,0,.08); }
+.kpaper .swt { display: flex; flex: none; gap: 6px; margin-right: 4px; align-items: center; }
+.kpaper .swt .sd { display: block; flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,.3); cursor: pointer; box-sizing: border-box; }
+.kpaper .swt .sd:hover { transform: scale(1.2); }
+.kpaper textarea { flex: 1; border: 0; outline: 0; resize: none; padding: 10px 12px; font: 14px/1.5 "Inter", "Segoe UI", system-ui, sans-serif; background: transparent; }
+.kpaper .pft { height: 26px; flex: none; border-top: 1px solid rgba(0,0,0,.08); display: flex; align-items: center; padding: 0 10px; }
+.kpaper .pft small { color: var(--s-muted); font-size: 11px; }
+/* to-do */
+body.chat-app .pc .tdsel { display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 2px 8px; border-radius: 7px; }
+body.chat-app .pc .tdsel:hover { background: var(--s-chip); }
+body.chat-app .pc .tdsel b { font-size: 21px; } body.chat-app .pc .tdsel span { color: var(--s-muted); font-size: 12px; }
+body.chat-app .pc .tchips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 0 12px 8px; flex: none; }
+body.chat-app .pc .tch { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 6px 8px 5px; border: 0; border-radius: 11px; background: var(--s-chip); color: var(--s-ink); font-family: var(--appfont); cursor: pointer; text-align: left; }
+body.chat-app .pc .tch .tt { display: flex; align-items: center; justify-content: space-between; width: 100%; }
+body.chat-app .pc .tch b { font-size: 17px; font-weight: 800; line-height: 1; }
+body.chat-app .pc .tch i { width: 20px; height: 20px; border-radius: 50%; background: var(--c); color: #fff; font-style: normal; font-size: 10px; display: grid; place-items: center; flex: none; }
+body.chat-app .pc .tch small { font-weight: 600; color: var(--s-muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; margin: 0; }
+body.chat-app .pc .tch.on { box-shadow: inset 0 0 0 1.6px var(--c); background: var(--s-surface); }
+body.chat-app .pc .ti2x { display: flex; gap: 10px; align-items: flex-start; padding: 8px 4px; border-bottom: 1px solid var(--s-line); }
+body.chat-app .pc .ti2x .ck { width: 19px; height: 19px; border-radius: 50%; border: 1.7px solid var(--c, #1b6a9c); flex: none; margin-top: 1px; cursor: pointer; display: grid; place-items: center; color: #fff; font-size: 11px; transition: background .2s; }
+body.chat-app .pc .ti2x .ck:hover { background: color-mix(in srgb, var(--c) 20%, transparent); }
+body.chat-app .pc .ti2x.dn .ck { background: var(--c); }
+body.chat-app .pc .ti2x.dn .tx { color: #9aa6b2; text-decoration: line-through; }
+body.chat-app .pc .ti2x .tx { flex: 1; line-height: 1.3; cursor: pointer; }
+body.chat-app .pc .ti2x small { display: block; color: var(--s-muted); font-size: 11.5px; }
+body.chat-app .pc .ti2x .fl { color: #f2a516; font-size: 13px; }
+body.chat-app .pc .ti2x .tdel { border: 0; background: none; color: var(--s-muted); cursor: pointer; opacity: 0; width: 22px; height: 22px; }
+body.chat-app .pc .ti2x:hover .tdel { opacity: 1; }
+body.chat-app .pc .newti { display: flex; gap: 10px; align-items: center; padding: 9px 4px; color: var(--s-link); }
+body.chat-app .pc .newti input { flex: 1; border: 0; background: none; outline: 0; font: inherit; color: var(--s-ink); }
+body.chat-app .pc .empty3 { color: var(--s-muted); text-align: center; padding: 30px 12px; font-size: 13px; }
+body.chat-app .pc .tdmenu { position: absolute; left: 12px; top: 46px; width: 240px; background: var(--s-surface); border-radius: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.28), 0 0 0 1px var(--s-line); padding: 5px; z-index: 30; }
+body.chat-app .pc .tdmenu hr { border: 0; height: 1px; background: var(--s-line); margin: 4px 6px; }
+body.chat-app .pc .tdmenu button { display: flex; width: 100%; align-items: center; gap: 9px; border: 0; background: none; padding: 6px 8px; border-radius: 6px; font: inherit; color: var(--s-ink); cursor: pointer; text-align: left; }
+body.chat-app .pc .tdmenu button:hover { background: var(--s-chip); }
+body.chat-app .pc .tdmenu i { width: 20px; height: 20px; border-radius: 50%; color: #fff; font-style: normal; font-size: 10px; display: grid; place-items: center; }
+body.chat-app .pc .tdmenu span { margin-left: auto; color: var(--s-muted); }
+/* important */
+body.chat-app .pc .live { display: inline-flex; align-items: center; gap: 5px; color: #2f9e57; font-weight: 600; }
+body.chat-app .pc .live i { width: 7px; height: 7px; border-radius: 50%; background: #2f9e57; animation: livep 1.2s infinite alternate; }
+@keyframes livep { from { opacity: .3 } to { opacity: 1 } }
+body.chat-app .pc .imph { display: flex; justify-content: space-between; align-items: center; padding: 3px 14px; flex: none; font-size: 12px; }
+body.chat-app .pc .imph .link { background: none; border: 0; color: var(--s-link); cursor: pointer; font-size: 12.5px; font-weight: 600; }
+body.chat-app .pc .imp { padding: 8px 14px; border-bottom: 1px solid var(--s-line); font-size: 13px; line-height: 1.38; }
+body.chat-app .pc .imp:hover { background: var(--s-hover); }
+body.chat-app .pc .imp.new { background: #fffbe6; }
+body.chat-app .pc .imp .nw { background: #e53935; color: #fff; font-size: 10px; font-weight: 700; border-radius: 8px; padding: 0 5px; margin-right: 5px; }
+body.chat-app .pc .imp .tg { font-size: 10.5px; font-weight: 700; border-radius: 4px; padding: 0 5px; margin-right: 6px; background: #e8eef5; color: #47607a; }
+body.chat-app .pc .imp .t-Deadline { background: #fde8e8; color: #b3261e; } body.chat-app .pc .imp .t-Link { background: #e6f1fb; color: var(--s-link); } body.chat-app .pc .imp .t-Office { background: #e7f5ec; color: #1f7a4a; }
+body.chat-app .pc .imp .if { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #888; margin-top: 2px; }
+body.chat-app .pc .imp .ib2 { width: 22px; height: 22px; border: 0; background: none; color: var(--s-muted); cursor: pointer; font-size: 15px; }
+body.chat-app .pc .ri .rdot { width: 15px; height: 15px; border-radius: 50%; border: 1.7px solid #b3bfca; flex: none; margin-top: 2px; }
+body.chat-app .pc .ri.od .rdot { border-color: #d9453f; }
+
+/* ---- v92 composer like the mockup: one rounded box, icon toolbar, round send button ---- */
+body.chat-app .pc .comp:not(.dis) { margin: 4px 10px 10px; border: 1px solid var(--s-line); border-radius: 13px; padding: 3px 8px 6px; background: var(--s-surface); box-shadow: 0 1px 2px rgba(16,40,64,.04); }
+body.chat-app .pc .comp .tools { gap: 1px; padding: 2px 0; border: 0; }
+body.chat-app .pc .comp .tools .lbl { display: none; }
+body.chat-app .pc .comp .tools .ibtn { width: 30px; height: 28px; padding: 0; display: grid; place-items: center; color: var(--s-ink2); border-radius: 7px; }
+body.chat-app .pc .comp .tools .ibtn:hover { background: var(--s-chip); color: var(--s-link); }
+body.chat-app .pc .comp .tools .ibtn svg { width: 18px; height: 18px; }
+body.chat-app .pc .comp .tools .fsep { width: 1px; height: 16px; background: var(--s-line); margin: 0 5px; }
+body.chat-app .pc .comp .tools .lock { margin-left: auto; font-size: 10.5px; color: var(--s-muted); display: inline-flex; align-items: center; gap: 3px; }
+body.chat-app .pc .comp .tools .lock svg { width: 11px; height: 11px; }
+body.chat-app .pc .comp .crow { position: relative; display: block; }
+body.chat-app .pc .comp .crow textarea { width: 100%; box-sizing: border-box; border: 0; outline: 0; box-shadow: none; background: none; padding: 4px 40px 2px 4px; font: inherit; font-size: 14px; resize: none; }
+body.chat-app .pc .comp .crow .send { position: absolute; right: 0; bottom: 0; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; font-size: 0; color: transparent; background: var(--s-accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 2 11 13M22 2l-7 20-4-9-9-4z'/%3E%3C/svg%3E") center / 16px no-repeat; cursor: pointer; }
+body.chat-app .pc .comp .crow .send:hover { filter: brightness(1.12); }
+body.chat-app .pc .ltab2 .chip { padding: 0 11px; }
+body.chat-app .pc .ltab2 .tb { width: 28px; flex: none; }
+body.chat-app .pc .ltab2 .sp { min-width: 0; }
+
+/* theme variables for the app skin (classic = default) */
+body.chat-app .pc, body.chat-app .kpaper { --s-surface: #fff; --s-chip: #f1f4f7; --s-hover: #f3f6f9; --s-ink: #1d2a36; --s-ink2: #4a5866; --s-muted: #7a8896; --s-line: #e3e9ee; --s-accent: #1b6a9c; --s-accent-ink: #fff; --s-link: #1b6a9c; }
+
+/* v92: app never scrolls as a page (no stray scrollbar on the right) */
+html.pcapp, html.pcapp body.chat-app, body.chat-app { overflow: hidden; height: 100%; }
+body.chat-app main.page.chatpage { overflow: hidden; }
+body.chat-app * { scrollbar-width: thin; scrollbar-color: #c5ced7 transparent; }
+/* v92: Chat settings - clean 2-column rows (label left, control right) */
+.cset { display: flex; flex-direction: column; margin: 4px 0 6px; }
+.cset .csr, .cset #appCfg .csr { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 46px; padding: 6px 2px; border-bottom: 1px solid #eef1f4; }
+.cset #appCfg { display: contents; }
+.cset .csl { font-size: 14px; color: #1d2a36; font-weight: 500; flex: 1; min-width: 0; }
+.cset .csl a { color: #1b6a9c; cursor: pointer; }
+.cset .csel { flex: none; width: 190px; height: 34px; padding: 0 10px; border: 1px solid #d3dbe3; border-radius: 9px; background: #fff; font: inherit; font-size: 13.5px; color: #1d2a36; }
+.cset .csb { flex: none; height: 32px; padding: 0 14px; border-radius: 9px; font-size: 13px; }
+.cset .csb.dng { color: #b52b27; border-color: #efc4c2; }
+.cset .csw { appearance: none; -webkit-appearance: none; flex: none; width: 40px; height: 23px; border-radius: 12px; background: #cfd8e0; position: relative; cursor: pointer; transition: background .15s; margin: 0; border: 0; }
+.cset .csw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 19px; height: 19px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .15s; }
+.cset .csw:checked { background: #1b6a9c; }
+.cset .csw:checked::after { transform: translateX(17px); }
+.cset select.csel { width: 150px !important; max-width: 150px; flex: 0 0 150px !important; margin: 0 !important; }
+.cset .csl { white-space: normal; line-height: 1.25; }
+.cset .csr input.csw { margin: 0 !important; width: 40px !important; }
+.ovl .pm { max-height: calc(100vh - 20px); overflow-y: auto; display: flex; flex-direction: column; }
+.ovl .pm .btns { padding-top: 8px; margin-top: auto; }
+.ovl .pm h3 { flex: none; }
+
+html.pcapp, html.pcapp body, body.chat-app:not(.chat-on) { overflow: hidden; height: 100%; }
+
+/* v92.4: phone - keep the top clear of the status bar / notch (content was running under it and looked blurred) */
+body.chat-app main.page.chatpage { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); background: var(--s-surface, #fff); }
+body.chat-app .ptabs, body.chat-app .pnav { padding-bottom: env(safe-area-inset-bottom, 0px); }
+/* add boxes: a real button so adding works on phone keyboards too */
+body.chat-app .pc .nform { display: flex; gap: 8px; align-items: center; margin: 4px 0 10px; }
+body.chat-app .pc .nform .nsearch { margin: 0; flex: 1; min-width: 0; }
+body.chat-app .pc .nadd, body.chat-app .pc .tadd { flex: none; border: 0; border-radius: 9px; background: var(--s-accent, #1b6a9c); color: var(--s-accent-ink, #fff); font: inherit; font-weight: 700; cursor: pointer; height: 34px; padding: 0 14px; }
+body.chat-app .pc .nadd { width: 38px; padding: 0; font-size: 20px; line-height: 1; }
+body.chat-app .pc .newti { margin: 0; }
+body.chat-app .pc .newti input { min-width: 0; padding: 6px 0; }
+@media (max-width: 760px) { body.chat-app .pc .nsearch, body.chat-app .pc .newti input { font-size: 16px; } }
+
+/* v92.5: app/phone To-Do: one plain list */
+body.chat-app .pc .tdh { font-size: 22px; color: var(--s-ink); }
+body.chat-app .pc .tdn { font-size: 20px; color: var(--s-ink2); }
+body.chat-app .pc .newti { border-bottom: 1px solid var(--s-line); margin-bottom: 4px; }
+body.chat-app .pc .tdr { display: flex; gap: 10px; align-items: center; padding: 10px 2px; border-bottom: 1px solid var(--s-line); min-height: 44px; }
+body.chat-app .pc .tdr .ck { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--s-accent); display: grid; place-items: center; font-size: 13px; color: #fff; cursor: pointer; box-sizing: border-box; }
+body.chat-app .pc .tdr.dn .ck { background: var(--s-accent); }
+body.chat-app .pc .tdr.dn .tdx { text-decoration: line-through; color: var(--s-muted); }
+body.chat-app .pc .tdt { flex: 1; min-width: 0; }
+body.chat-app .pc .tdx { font-size: 14.5px; color: var(--s-ink); word-break: break-word; cursor: text; }
+body.chat-app .pc .tdedit { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; border: 1px solid var(--s-accent); border-radius: 7px; padding: 4px 8px; outline: 0; background: var(--s-surface, #fff); color: var(--s-ink); }
+body.chat-app .pc .tdd { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--s-muted); margin-top: 2px; }
+body.chat-app .pc .tdd.now { color: #d98a00; font-weight: 600; } body.chat-app .pc .tdd.late { color: #d9453f; font-weight: 600; }
+body.chat-app .pc .tdd b { font-weight: 400; cursor: pointer; padding: 0 4px; }
+body.chat-app .pc .tdbell { position: relative; flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; font-size: 16px; opacity: .45; cursor: pointer; overflow: hidden; }
+body.chat-app .pc .tdbell.on { opacity: 1; }
+body.chat-app .pc .tdbell input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+body.chat-app .pc .tdx2 { flex: none; width: 30px; height: 30px; border: 0; background: none; color: var(--s-muted); font-size: 14px; cursor: pointer; border-radius: 8px; }
+body.chat-app .pc .tdx2:hover { background: var(--s-chip); color: #d9453f; }
+body.chat-app .pc .tddone { display: block; margin: 12px 0 2px; border: 0; background: none; color: var(--s-muted); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; padding: 4px 2px; }
+body.chat-app .pc .tdempty { color: var(--s-muted); padding: 18px 4px; }
+body.chat-app .pc .nc { cursor: pointer; }
+
+/* v92.5: the chat app never scrolls as a page: pin it to the screen (stops the blurred top edge on iPhone and the scrollbar in the Windows app) */
+html.pcapp, html:has(body.chat-app) { overflow: hidden !important; height: 100%; overscroll-behavior: none; }
+body.chat-app { overflow: hidden !important; height: 100%; overscroll-behavior: none; position: fixed; inset: 0; width: 100%; }
+body.chat-app main.page.chatpage { position: fixed; inset: 0; height: auto !important; max-width: none; margin: 0; overflow: hidden; }
+html.pcapp, html:has(body.chat-app) { scrollbar-gutter: auto !important; overflow-y: hidden !important; }   /* app.css forces html{overflow-y:scroll; scrollbar-gutter:stable} = the always-on scrollbar */
+
+/* v92.6: denser To-Do, compact Notes add/search, bigger Important, labelled reminder button */
+body.chat-app .pc .tdr { padding: 5px 2px; min-height: 34px; gap: 8px; }
+body.chat-app .pc .tdx { font-size: 14px; line-height: 1.25; }
+body.chat-app .pc .tdd { margin-top: 0; font-size: 11px; }
+body.chat-app .pc .tdr .ck { width: 20px; height: 20px; font-size: 12px; }
+body.chat-app .pc .newti { padding: 5px 4px; }
+body.chat-app .pc .newti input { font-size: 14px; padding: 3px 0; }
+body.chat-app .pc .tadd { height: 28px; padding: 0 12px; font-size: 13px; }
+body.chat-app .pc .tdx2 { width: 26px; height: 26px; }
+body.chat-app .pc .tdbell { width: auto; height: 28px; padding: 0 8px; gap: 3px; grid-auto-flow: column; display: inline-flex; align-items: center; font-size: 13px; background: var(--s-chip); opacity: .8; }
+body.chat-app .pc .tdbell em { font-style: normal; font-size: 11.5px; font-weight: 600; color: var(--s-ink2); }
+body.chat-app .pc .tdbell.on { opacity: 1; background: #fff3d6; }
+body.chat-app .pc .ph { padding: 8px 14px 4px; }
+body.chat-app .pc .tdh { font-size: 18px; } body.chat-app .pc .tdn { font-size: 16px; }
+body.chat-app .pc .tddone { margin: 8px 0 0; }
+body.chat-app .pc .nform { margin: 2px 0 6px; gap: 6px; }
+body.chat-app .pc .nsearch { height: 28px; font-size: 13px; padding: 0 9px; border-radius: 8px; }
+body.chat-app .pc .nadd { width: 30px; height: 28px; font-size: 17px; border-radius: 8px; }
+@media (max-width: 760px) { body.chat-app .pc .nsearch, body.chat-app .pc .newti input { font-size: 14px; } }
+body.chat-app .pc .imp { font-size: 15px; line-height: 1.42; padding: 10px 14px; }
+body.chat-app .pc .imp .tg { font-size: 11.5px; } body.chat-app .pc .imp .nw { font-size: 11px; }
+body.chat-app .pc .imp .if { font-size: 12px; }
+body.chat-app .pc .imph { font-size: 13px; } body.chat-app .pc .imph .link { font-size: 14px; }
+
+/* v92.6b: Important (author line above the text, edit), reminders from To-Do, note paper on phone */
+body.chat-app .pc .imp .if { margin: 0 0 3px; font-size: 12px; color: var(--s-muted); }
+body.chat-app .pc .imp .if b { color: var(--s-ink2); font-weight: 600; }
+body.chat-app .pc .imp .ia { display: inline-flex; gap: 2px; }
+body.chat-app .pc .imp .ib2 { width: 28px; height: 24px; font-size: 15px; border-radius: 6px; }
+body.chat-app .pc .imp .ib2:hover { background: var(--s-chip); }
+body.chat-app .pc .imp .nw { margin: 0 6px 0 0; }
+.kpaper { height: min(300px, 55vh); }
+.kpaper textarea { font-size: 16px; }
+body.chat-app .pc .nsearch { -webkit-appearance: none; appearance: none; }
+
+/* v92.7b: clear controls - labelled + Group, visible A- / A+ */
+body.chat-app .pc .ltab2 .chip.grp { color: var(--s-accent); border-color: var(--s-accent); background: none; font-weight: 700; }
+body.chat-app .pc .lrow .fsb { gap: 4px; margin: 0; }
+body.chat-app .pc .lrow .fsb button { height: 26px; min-width: 32px; padding: 0 8px !important; font-size: 13px !important; border-radius: 8px; background: var(--s-chip); border: 1px solid var(--s-line); color: var(--s-ink); cursor: pointer; }
+.pc .lrow .fsb button { font-size: 13px !important; padding: 3px 9px !important; }
+.pc .lrow > .chip[data-a=newgroup] { font-size: 13px; font-weight: 700; }

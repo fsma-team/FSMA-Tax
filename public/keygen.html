@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Pub Club - make ENC_KEY</title><link rel="stylesheet" href="/css/app.css?v=7"></head>
+<body><div class="page" style="max-width:640px">
+<h1>Make the ENC_KEY</h1>
+<p>This creates a random encryption key <b>in your browser</b> (it is not sent anywhere).</p>
+<ol style="line-height:1.9">
+  <li>Click <b>Copy</b>.</li>
+  <li>Paste it into Netlify as the value of <code>ENC_KEY</code>.</li>
+  <li>Also save it in your password manager. If it is lost, SSN and notes cannot be read again.</li>
+</ol>
+<div class="btnrow" style="margin:18px 0"><input type="text" id="k" readonly style="font-family:monospace;font-size:15px"><button class="btn primary" id="copy">Copy</button></div>
+<p class="muted small">Only do this ONE time, before the CRM has data. Never change the key later.</p>
+<h1 style="margin-top:34px">Pub Club Chat (v45)</h1>
+<p>Same idea: made in your browser, not sent anywhere. Copy each value into Netlify (Environment variables) and into your password manager.</p>
+<div class="fields" style="grid-template-columns:1fr;gap:10px">
+  <label class="f" style="grid-template-columns:170px 1fr"><span>CHAT_PEPPER</span><span class="btnrow"><input type="text" id="pep" readonly style="font-family:monospace"><button class="btn" data-copy="pep">Copy</button></span></label>
+  <label class="f" style="grid-template-columns:170px 1fr"><span>VAPID_PUBLIC_KEY</span><span class="btnrow"><input type="text" id="vpub" readonly style="font-family:monospace"><button class="btn" data-copy="vpub">Copy</button></span></label>
+  <label class="f" style="grid-template-columns:170px 1fr"><span>VAPID_PRIVATE_KEY</span><span class="btnrow"><input type="text" id="vpriv" readonly style="font-family:monospace"><button class="btn" data-copy="vpriv">Copy</button></span></label>
+</div>
+<p class="muted small">CHAT_PEPPER: never change it after people start using Chat (everyone would have to use "Quên Chat PIN"). VAPID keys: changing them only means people turn notifications on again.</p>
+</div><script src="/js/keygen.js"></script></body></html>

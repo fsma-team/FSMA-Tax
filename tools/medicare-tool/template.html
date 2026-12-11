@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Pub Club - Tool đọc folder Medicare</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--blue:#1d4ed8;--ink:#0f172a;--mut:#475569;--line:#cbd5e1;--bg:#f1f5f9}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
+.wrap{max-width:1200px;margin:0 auto;padding:20px;display:flex;flex-direction:column;gap:14px}
+.top{background:var(--blue);color:#fff;border-radius:10px;padding:14px 20px}.top h1{margin:0;font-size:20px}.top div{font-size:13px;color:#dbeafe}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{min-height:40px;padding:0 14px;border:1px solid var(--blue);background:#fff;color:var(--blue);border-radius:8px;font-weight:600;cursor:pointer;font-size:14px}
+.btn.primary{background:var(--blue);color:#fff}.btn:disabled{opacity:.45;cursor:not-allowed}
+.file{position:relative;overflow:hidden;display:inline-flex;align-items:center}.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+select,textarea{font:inherit;font-size:14px;border:1px solid #94a3b8;border-radius:8px;padding:6px 8px;background:#fff}
+.muted{color:var(--mut);font-size:13px}.small{font-size:12px;color:var(--mut)}
+.bar{height:10px;background:#e2e8f0;border-radius:99px;overflow:hidden;flex:1 1 240px;min-width:200px}.bar div{height:10px;width:0;background:var(--blue)}
+.chip{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px;margin-right:8px;display:inline-block;margin-bottom:6px}.chip.warn{background:#fffbeb;border-color:#fcd34d}
+table{border-collapse:collapse;width:100%}th{text-align:left;font-size:12px;color:var(--mut);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{font-size:13px;padding:8px 10px;border-bottom:1px solid #e2e8f0;vertical-align:top}tr.rowm{cursor:pointer}tr.rowm:hover{background:#f8fafc}
+.b{padding:2px 8px;border-radius:99px;font-size:12px;white-space:nowrap}.b.ok{background:#dcfce7;color:#166534}.b.blue{background:#dbeafe;color:#1e3a8a}.b.warn{background:#fef3c7;color:#92400e}.b.gray{background:#e2e8f0;color:#334155}
+.pay{color:#b91c1c;font-weight:600}.gu{color:#92400e}
+.detbox{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;font-size:13px;display:flex;flex-direction:column;gap:4px}
+table.mini td,table.mini th{padding:4px 8px;font-size:12px}.nw{white-space:nowrap}
+.rv{border:1px solid #fcd34d;background:#fffbeb;border-radius:8px;padding:10px;margin-bottom:8px;display:flex;flex-direction:column;gap:6px}.rv.done{border-color:#86efac;background:#f0fdf4}
+.scroll{overflow-x:auto}.chg{border:1px solid #93c5fd;background:#eff6ff;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;margin-bottom:4px}details summary{cursor:pointer;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top"><h1>Pub Club - Tool đọc folder Medicare</h1><div>Chạy trên máy này, không gửi gì ra ngoài, không ghi lên web. Dùng Chrome.</div></div>
+
+<div class="card"><div class="row">
+<span class="btn file">1. Chọn thư mục clients<input id="pickDir" type="file" webkitdirectory multiple></span><span id="diskinfo" class="muted">chưa chọn</span>
+<span class="btn file">2. Chọn file export từ web<input id="pickWeb" type="file" accept=".json,application/json"></span><span id="webinfo" class="muted">chưa chọn</span>
+</div><div class="row" style="margin-top:10px">
+<select id="db" aria-label="Loại database"><option value="new">Database mới (theo Folder #)</option><option value="old">Database cũ (tên, DOB, Medicare #; folder mới thêm X)</option></select>
+<label class="muted"><input id="ocr" type="checkbox" checked> Đọc OCR ảnh ID / thẻ Medicare (chậm hơn, chỉ khi web còn thiếu)</label>
+<button id="run" class="btn primary">3. Đọc và kiểm tra</button><button id="stop" class="btn" style="display:none">Dừng</button>
+</div><div class="row" style="margin-top:10px"><div class="bar"><div id="prog"></div></div><span id="progtxt" class="muted"></span></div></div>
+
+<div id="sum"></div>
+
+<div class="card"><div class="scroll"><table><thead><tr><th>Folder trên máy</th><th>Khớp web</th><th>Notes</th><th>Application</th><th>File</th><th>OCR</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="small" style="margin-top:6px">Bấm vào một dòng để xem chi tiết (notes, application, OCR đọc được gì).</div></div>
+
+<div class="card"><h3 id="reviewHead" style="margin:0 0 8px">Cần xem lại</h3><div id="review"></div></div>
+
+<div class="card"><details><summary>Người ghi note (map về user trên web)</summary><div style="margin-top:10px" class="row"><div style="flex:1 1 280px"><div class="small">Quy ước (mỗi dòng: tên trong notes = user trên web)</div><textarea id="aliasText" rows="8" style="width:100%"></textarea></div><div id="authors" style="flex:2 1 360px"></div></div></details></div>
+
+<div class="card row"><button id="dl" class="btn primary" disabled>Tải medicare-import-result.json</button><button id="dlcsv" class="btn" disabled>Tải báo cáo (.csv)</button>
+<span class="muted">File kết quả có nội dung notes chưa mã hóa: giữ trên máy, import xong thì xóa.</span></div>
+</div>
+
+<script>/*LIB:jszip*/</script>
+<script>/*LIB:pdf*/</script>
+<script>/*LIB:tesseract*/</script>
+<script type="text/plain" id="lib-pdf-worker">/*LIB:pdf-worker*/</script>
+<script type="text/plain" id="lib-ocr-worker">/*LIB:ocr-worker*/</script>
+<script type="text/plain" id="lib-ocr-core">/*LIB:ocr-core*/</script>
+<script type="text/plain" id="lib-ocr-eng">/*LIB:ocr-eng*/</script>
+<script>/*LIB:payment*/</script>
+<script>/*LIB:core*/</script>
+<script>/*LIB:app*/</script>
+</body>
+</html>

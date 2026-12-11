@@ -1,0 +1,602 @@
+[
+{
+"id": "q1",
+"q": "Open Enrollment của Covered California chạy từ ngày nào đến ngày nào?",
+"o": [
+"10/15 - 12/07",
+"11/01 - 01/31",
+"11/01 - 12/15",
+"01/01 - 03/31"
+],
+"a": 1,
+"e": "Covered CA: 11/01 - 01/31. 10/15 - 12/07 là AEP của Medicare."
+},
+{
+"id": "q2",
+"q": "Khách muốn có bảo hiểm Covered CA bắt đầu từ 01/01 thì phải đăng ký trễ nhất ngày nào?",
+"o": [
+"12/07",
+"12/15",
+"12/31",
+"01/15"
+],
+"a": 2,
+"e": "Ở California hạn là 12/31 (khác HealthCare.gov liên bang là 12/15)."
+},
+{
+"id": "q3",
+"q": "Khách đăng ký Covered CA vào ngày 01/20 (trong Open Enrollment). Bảo hiểm bắt đầu khi nào?",
+"o": [
+"Ngay ngày hôm sau",
+"02/01",
+"03/01",
+"01/01 (tính lùi)"
+],
+"a": 1,
+"e": "Đăng ký trong tháng 1 thì bảo hiểm bắt đầu 02/01."
+},
+{
+"id": "q4",
+"q": "Sau một sự kiện đủ điều kiện (mất bảo hiểm công ty, lấy vợ / chồng, có con...), khách có bao nhiêu ngày để đăng ký Special Enrollment?",
+"o": [
+"30 ngày",
+"45 ngày",
+"60 ngày",
+"90 ngày"
+],
+"a": 2,
+"e": "Special Enrollment thường kéo dài 60 ngày từ ngày xảy ra sự kiện."
+},
+{
+"id": "q5",
+"q": "Khách Covered CA đổi thu nhập hoặc số người trong nhà thì nên báo trong bao lâu?",
+"o": [
+"7 ngày",
+"30 ngày",
+"90 ngày",
+"Đợi lúc làm thuế"
+],
+"a": 1,
+"e": "Báo trong 30 ngày để tiền trợ cấp đúng, tránh phải trả lại khi làm thuế."
+},
+{
+"id": "q6",
+"q": "Từ 01/01/2027, người lớn 19 - 64 có Medi-Cal diện thu nhập (expansion) phải làm việc / học / tình nguyện ít nhất bao nhiêu giờ mỗi tháng?",
+"o": [
+"20 giờ",
+"40 giờ",
+"80 giờ",
+"160 giờ"
+],
+"a": 2,
+"e": "80 giờ mỗi tháng (đi làm, học nghề, tình nguyện, đi học từ nửa buổi), hoặc thu nhập từ $580 / tháng. Áp dụng từ lần renewal đầu tiên sau 01/01/2027."
+},
+{
+"id": "q7",
+"q": "Ai được MIỄN luật làm việc 80 giờ của Medi-Cal?",
+"o": [
+"Cha mẹ / người chăm con 0 - 13 tuổi",
+"Người có xe hơi",
+"Người trên 30 tuổi",
+"Không ai được miễn"
+],
+"a": 0,
+"e": "Còn miễn: người khuyết tật / bệnh nặng, mang thai (và 1 năm sau sinh), có Medicare, American Indian / Alaska Native, vừa ra tù trong 90 ngày."
+},
+{
+"id": "q8",
+"q": "Gói Minimum Coverage (catastrophic) của Covered CA dành cho ai?",
+"o": [
+"Ai cũng mua được",
+"Người dưới 30 tuổi hoặc có hardship exemption",
+"Chỉ người trên 65",
+"Chỉ người có Medi-Cal"
+],
+"a": 1,
+"e": "Minimum Coverage cho người dưới 30 hoặc được miễn trừ vì khó khăn (hardship)."
+},
+{
+"id": "q9",
+"q": "Ở California, không có bảo hiểm sức khỏe cả năm (không được miễn) thì sao?",
+"o": [
+"Không sao cả",
+"Bị phạt khi khai thuế tiểu bang (FTB)",
+"Bị phạt khi khai thuế liên bang (IRS)",
+"Bị cắt Social Security"
+],
+"a": 1,
+"e": "California có luật bắt buộc bảo hiểm riêng, phạt qua tờ khai thuế tiểu bang (FTB). Luật phạt liên bang đã về 0 từ 2019."
+},
+{
+"id": "q10",
+"q": "Con được ở chung bảo hiểm sức khỏe của cha mẹ tới năm bao nhiêu tuổi?",
+"o": [
+"21",
+"24",
+"26",
+"30"
+],
+"a": 2,
+"e": "Theo ACA, con được ở chung plan của cha mẹ tới 26 tuổi."
+},
+{
+"id": "q11",
+"q": "Mất bảo hiểm của công ty có phải là lý do để mở Special Enrollment Covered CA không?",
+"o": [
+"Có",
+"Không, phải đợi Open Enrollment",
+"Chỉ khi bị đuổi việc",
+"Chỉ khi trên 50 tuổi"
+],
+"a": 0,
+"e": "Mất bảo hiểm (loss of coverage) là sự kiện đủ điều kiện, có 60 ngày để đăng ký."
+},
+{
+"id": "q12",
+"q": "Từ 07/01/2027, giới hạn tài sản Medi-Cal cho 1 người (65+ / khuyết tật) là bao nhiêu?",
+"o": [
+"$2,000",
+"$21,000",
+"$130,000",
+"Không giới hạn"
+],
+"a": 1,
+"e": "Tới 06/30/2027 vẫn là $130,000. Từ 07/01/2027: $21,000 cho 1 người, $31,000 cho 2 người, mỗi người thêm +$1,550."
+},
+{
+"id": "q13",
+"q": "Khi tính giới hạn tài sản Medi-Cal 2027, thứ nào KHÔNG bị tính?",
+"o": [
+"Căn nhà đang ở + 1 chiếc xe",
+"Căn nhà thứ 2 cho thuê",
+"Tiền trong tài khoản tiết kiệm",
+"Chiếc xe thứ 2"
+],
+"a": 0,
+"e": "Nhà đang ở và 1 xe được miễn. Nhà thứ 2, xe thứ 2, tiền tiết kiệm đều bị tính."
+},
+{
+"id": "q14",
+"q": "Người lớn 19 - 64 tuổi (diện MAGI / expansion) có bị giới hạn tài sản Medi-Cal không?",
+"o": [
+"Có, $130,000",
+"Có, $2,000",
+"Không, chỉ xét thu nhập",
+"Chỉ xét nhà"
+],
+"a": 2,
+"e": "Diện expansion (người lớn trẻ, trẻ em) không có asset limit, chỉ xét thu nhập (khoảng 138% FPL cho người lớn)."
+},
+{
+"id": "q15",
+"q": "Medi-Cal có Open Enrollment không?",
+"o": [
+"Có, 11/01 - 01/31",
+"Có, 10/15 - 12/07",
+"Không, nộp đơn lúc nào cũng được",
+"Chỉ tháng sinh nhật"
+],
+"a": 2,
+"e": "Medi-Cal nhận đơn quanh năm, không có mùa đăng ký."
+},
+{
+"id": "q16",
+"q": "Từ 01/01/2027, người lớn 30 tuổi, độc thân, có Medi-Cal diện thu nhập được trả lùi chi phí y tế tối đa bao lâu?",
+"o": [
+"Không trả lùi",
+"1 tháng",
+"3 tháng",
+"12 tháng"
+],
+"a": 1,
+"e": "Từ 01/01/2027: người lớn 19 - 64 không có con dưới 19 được trả lùi 1 tháng; những người khác 2 tháng (trước đây 3 tháng)."
+},
+{
+"id": "q17",
+"q": "Từ 03/01/2027, người lớn 19 - 64 có Medi-Cal diện thu nhập làm renewal bao lâu một lần?",
+"o": [
+"Mỗi tháng",
+"Mỗi 6 tháng",
+"Mỗi năm",
+"Không cần"
+],
+"a": 1,
+"e": "Mỗi 6 tháng (theo H.R. 1). Người mang thai, khuyết tật, có Medicare, trẻ em vẫn mỗi năm."
+},
+{
+"id": "q18",
+"q": "Chương trình QMB (Medicare Savings Program) giúp khách cái gì?",
+"o": [
+"Trả tiền thuốc Part D",
+"Trả premium Part B (và phần chia chi phí A / B)",
+"Trả tiền nhà dưỡng lão",
+"Trả tiền nha khoa"
+],
+"a": 1,
+"e": "QMB trả premium Part B (và Part A nếu có), cùng deductible / coinsurance của A và B."
+},
+{
+"id": "q19",
+"q": "AEP của Medicare (Annual Enrollment Period) là khi nào?",
+"o": [
+"01/01 - 03/31",
+"10/15 - 12/07",
+"11/01 - 01/31",
+"Tháng sinh nhật"
+],
+"a": 1,
+"e": "AEP: 10/15 - 12/07, thay đổi có hiệu lực 01/01 năm sau."
+},
+{
+"id": "q20",
+"q": "Trong MA OEP (01/01 - 03/31), khách đang có Medicare Advantage được làm gì?",
+"o": [
+"Đổi bao nhiêu lần cũng được",
+"Đổi sang 1 plan MA khác hoặc về Original Medicare, 1 lần",
+"Chỉ được hủy Part B",
+"Mua Medigap không cần khám sức khỏe"
+],
+"a": 1,
+"e": "MA OEP: người đang có MA được đổi 1 lần, sang MA khác hoặc về Original Medicare (kèm Part D)."
+},
+{
+"id": "q21",
+"q": "Initial Enrollment Period (IEP) khi lên 65 tuổi dài bao lâu?",
+"o": [
+"3 tháng",
+"6 tháng",
+"7 tháng",
+"12 tháng"
+],
+"a": 2,
+"e": "7 tháng: 3 tháng trước tháng sinh nhật 65, tháng sinh nhật, và 3 tháng sau."
+},
+{
+"id": "q22",
+"q": "Phạt trễ Part B tính như thế nào?",
+"o": [
+"$100 một lần",
+"10% premium cho mỗi 12 tháng trễ, thường là trả mãi",
+"1% mỗi tháng trễ",
+"Không có phạt"
+],
+"a": 1,
+"e": "10% cho mỗi chu kỳ 12 tháng không đăng ký khi đủ điều kiện (và không có bảo hiểm công ty hợp lệ), thường cộng mãi."
+},
+{
+"id": "q23",
+"q": "Phạt trễ Part D tính như thế nào?",
+"o": [
+"10% mỗi năm",
+"1% national base premium cho mỗi tháng không có thuốc creditable",
+"$50 mỗi tháng",
+"Không có phạt"
+],
+"a": 1,
+"e": "1% của national base beneficiary premium nhân số tháng không có bảo hiểm thuốc creditable, cộng vào premium mãi."
+},
+{
+"id": "q24",
+"q": "Part nào của Medicare chủ yếu trả nằm viện (inpatient)?",
+"o": [
+"Part A",
+"Part B",
+"Part C",
+"Part D"
+],
+"a": 0,
+"e": "A = nằm viện, B = bác sĩ / ngoại trú, C = Medicare Advantage, D = thuốc."
+},
+{
+"id": "q25",
+"q": "Phần lớn người dân không phải trả premium Part A vì sao?",
+"o": [
+"Vì có Medi-Cal",
+"Vì đã đi làm đóng thuế Medicare đủ 40 quý (khoảng 10 năm)",
+"Vì trên 70 tuổi",
+"Vì có Medigap"
+],
+"a": 1,
+"e": "Đủ 40 quý (bản thân hoặc vợ / chồng) thì Part A miễn premium."
+},
+{
+"id": "q26",
+"q": "Medigap (Medicare Supplement) có dùng chung với Medicare Advantage được không?",
+"o": [
+"Được, càng nhiều càng tốt",
+"Không, không được bán Medigap cho người đang có MA",
+"Chỉ khi có Medi-Cal",
+"Chỉ trong tháng sinh nhật"
+],
+"a": 1,
+"e": "Medigap chỉ đi với Original Medicare. Không được bán Medigap cho người đang ở plan MA (trừ khi họ đang chuyển ra)."
+},
+{
+"id": "q27",
+"q": "Medigap Open Enrollment (mua không cần hỏi sức khỏe) kéo dài bao lâu?",
+"o": [
+"6 tháng kể từ tháng bắt đầu Part B (65+)",
+"12 tháng kể từ sinh nhật 65",
+"30 ngày",
+"Bất cứ lúc nào"
+],
+"a": 0,
+"e": "6 tháng bắt đầu từ tháng Part B có hiệu lực, khi 65 tuổi trở lên."
+},
+{
+"id": "q28",
+"q": "Người mới đủ điều kiện Medicare từ 01/01/2020 trở đi có mua được Medigap Plan F không?",
+"o": [
+"Được",
+"Không, Plan F và C chỉ cho người đủ điều kiện trước 2020",
+"Chỉ ở California",
+"Chỉ khi có Medi-Cal"
+],
+"a": 1,
+"e": "Từ 2020, Plan C và F (trả Part B deductible) không bán cho người mới đủ điều kiện."
+},
+{
+"id": "q29",
+"q": "Khách trễ IEP, không đăng ký Part B lúc 65 và không có bảo hiểm công ty. Đăng ký vào khi nào?",
+"o": [
+"Bất cứ lúc nào",
+"General Enrollment Period 01/01 - 03/31",
+"Chỉ trong AEP",
+"Không bao giờ được nữa"
+],
+"a": 1,
+"e": "GEP 01/01 - 03/31; Part B bắt đầu ngày 1 của tháng sau khi đăng ký. Có thể bị phạt trễ 10%."
+},
+{
+"id": "q30",
+"q": "Khách muốn đổi sang plan Medicare Advantage 5 sao giữa năm. Được không?",
+"o": [
+"Được, 1 lần từ 12/08 đến 11/30 năm sau",
+"Chỉ trong AEP",
+"Không bao giờ",
+"Chỉ trong tháng sinh nhật"
+],
+"a": 0,
+"e": "Special Enrollment Period 5 sao: dùng 1 lần trong khoảng 12/08 - 11/30."
+},
+{
+"id": "q31",
+"q": "Extra Help (LIS) giúp khách cái gì?",
+"o": [
+"Trả tiền nha khoa",
+"Giảm premium và tiền thuốc Part D",
+"Trả tiền nhà",
+"Trả Part A"
+],
+"a": 1,
+"e": "Extra Help (Low Income Subsidy) giảm chi phí Part D: premium, deductible, copay thuốc."
+},
+{
+"id": "q32",
+"q": "Trước khi bàn về Medicare Advantage / Part D với khách, agent cần có gì?",
+"o": [
+"Không cần gì",
+"Scope of Appointment (SOA) có chữ ký / ghi âm",
+"Bản sao thẻ xanh",
+"Giấy tờ nhà"
+],
+"a": 1,
+"e": "Phải có SOA ghi rõ sản phẩm sẽ bàn, theo luật CMS (thường 48 giờ trước cuộc hẹn, có ngoại lệ)."
+},
+{
+"id": "q33",
+"q": "Người dưới 65 tuổi được Medicare khi nào?",
+"o": [
+"Không bao giờ",
+"Sau 24 tháng nhận SSDI (hoặc ESRD, ALS)",
+"Khi có Medi-Cal",
+"Khi nghỉ hưu sớm ở 62"
+],
+"a": 1,
+"e": "Dưới 65: sau 24 tháng nhận SSDI, hoặc bị suy thận giai đoạn cuối (ESRD), hoặc ALS."
+},
+{
+"id": "q34",
+"q": "Khách 65 tuổi vẫn đi làm, có bảo hiểm công ty (20+ nhân viên). Hoãn Part B có bị phạt không?",
+"o": [
+"Có, 10%",
+"Không, khi nghỉ có Special Enrollment 8 tháng",
+"Có, 1% mỗi tháng",
+"Phải mua Part B ngay"
+],
+"a": 1,
+"e": "Có bảo hiểm group từ công ty 20+ người thì hoãn Part B không bị phạt. Sau khi nghỉ / mất bảo hiểm có SEP 8 tháng."
+},
+{
+"id": "q35",
+"q": "D-SNP là plan dành cho ai?",
+"o": [
+"Người có cả Medicare và Medi-Cal",
+"Người dưới 65",
+"Người không có Part A",
+"Người đi làm"
+],
+"a": 0,
+"e": "D-SNP (Dual Special Needs Plan) cho người có cả Medicare và Medi-Cal (dual eligible)."
+},
+{
+"id": "q36",
+"q": "Khách có Medicare Advantage dọn nhà ra khỏi vùng phục vụ của plan. Khách làm gì?",
+"o": [
+"Giữ plan cũ",
+"Được Special Enrollment để chọn plan mới",
+"Đợi tới AEP",
+"Mất Medicare"
+],
+"a": 1,
+"e": "Dọn ra khỏi service area là sự kiện cho phép đổi plan ngay."
+},
+{
+"id": "q37",
+"q": "Plan nào có mức tự trả tối đa mỗi năm (MOOP)?",
+"o": [
+"Original Medicare",
+"Medicare Advantage",
+"Part A một mình",
+"Không plan nào"
+],
+"a": 1,
+"e": "Medicare Advantage có MOOP. Original Medicare không có trần, nên nhiều người mua thêm Medigap."
+},
+{
+"id": "q38",
+"q": "Thẻ Medicare hiện nay dùng số gì?",
+"o": [
+"Số SSN",
+"MBI (Medicare Beneficiary Identifier) gồm chữ và số",
+"Số bằng lái",
+"Số Medi-Cal"
+],
+"a": 1,
+"e": "Từ 2018 - 2019 thẻ Medicare đổi sang MBI 11 ký tự, không còn in SSN."
+},
+{
+"id": "q39",
+"q": "Bảo hiểm nhân thọ Term khác Whole Life ở điểm chính nào?",
+"o": [
+"Term có cash value lớn hơn",
+"Term chỉ bảo vệ trong số năm nhất định, thường không có cash value",
+"Term trả cả đời",
+"Term không cần người thụ hưởng"
+],
+"a": 1,
+"e": "Term: bảo vệ 10 / 20 / 30 năm, rẻ, thường không tích lũy. Whole Life: cả đời, có cash value."
+},
+{
+"id": "q40",
+"q": "Trong hợp đồng life insurance, \"beneficiary\" là ai?",
+"o": [
+"Người được bảo hiểm",
+"Người đóng tiền",
+"Người nhận tiền khi người được bảo hiểm qua đời",
+"Agent"
+],
+"a": 2,
+"e": "Owner = chủ hợp đồng, Insured = người được bảo hiểm, Beneficiary = người nhận tiền."
+},
+{
+"id": "q41",
+"q": "IUL (Indexed Universal Life) tính lãi cash value như thế nào?",
+"o": [
+"Lãi cố định 10%",
+"Theo chỉ số (vd S&P 500), có sàn (floor) và trần (cap)",
+"Đầu tư thẳng vào cổ phiếu",
+"Không có lãi"
+],
+"a": 1,
+"e": "IUL gắn với chỉ số, thường có floor 0% (không lỗ vì thị trường) và cap giới hạn mức lời."
+},
+{
+"id": "q42",
+"q": "Ở California, khách 60 tuổi trở lên mua life insurance có \"free look\" bao nhiêu ngày?",
+"o": [
+"10 ngày",
+"30 ngày",
+"60 ngày",
+"Không có"
+],
+"a": 1,
+"e": "Người 60+ có 30 ngày free look (đổi ý được hoàn tiền). Thông thường ít nhất 10 ngày."
+},
+{
+"id": "q43",
+"q": "\"Contestability period\" của life insurance thường là bao lâu?",
+"o": [
+"6 tháng",
+"1 năm",
+"2 năm",
+"10 năm"
+],
+"a": 2,
+"e": "2 năm đầu, hãng có quyền xem lại hồ sơ nếu khai sai. Vì vậy khai đúng sức khỏe rất quan trọng."
+},
+{
+"id": "q44",
+"q": "Rút tiền Traditional IRA trước 59½ tuổi (không thuộc ngoại lệ) thì sao?",
+"o": [
+"Không sao",
+"Bị đánh thuế thu nhập + phạt 10%",
+"Chỉ phạt 1%",
+"Bị đóng tài khoản"
+],
+"a": 1,
+"e": "Tiền rút bị tính thu nhập chịu thuế, cộng phạt 10% early withdrawal (trừ các ngoại lệ)."
+},
+{
+"id": "q45",
+"q": "Roth IRA: tiền GỐC (contribution) khách bỏ vào có rút ra được bất cứ lúc nào không bị thuế / phạt không?",
+"o": [
+"Có",
+"Không, phải đợi 59½",
+"Chỉ khi mua nhà",
+"Chỉ sau 10 năm"
+],
+"a": 0,
+"e": "Tiền gốc Roth rút lúc nào cũng được không thuế, không phạt. Tiền LỜI mới cần 59½ và đủ 5 năm."
+},
+{
+"id": "q46",
+"q": "Hiện nay tuổi bắt đầu rút bắt buộc (RMD) từ Traditional IRA là bao nhiêu (người sinh 1951 - 1959)?",
+"o": [
+"65",
+"70½",
+"73",
+"80"
+],
+"a": 2,
+"e": "Theo SECURE 2.0, RMD bắt đầu ở 73 (sẽ lên 75 cho người sinh từ 1960)."
+},
+{
+"id": "q47",
+"q": "Lợi ích chính của Living Trust là gì?",
+"o": [
+"Giảm thuế thu nhập mỗi năm",
+"Tránh probate (tòa án chia tài sản), riêng tư và nhanh hơn",
+"Không cần di chúc",
+"Được Medi-Cal miễn phí"
+],
+"a": 1,
+"e": "Tài sản đã chuyển vào trust thì không phải qua probate, đỡ tốn phí và thời gian, không công khai."
+},
+{
+"id": "q48",
+"q": "\"Pour-over will\" đi kèm Living Trust để làm gì?",
+"o": [
+"Chia tiền cho agent",
+"Chuyển những tài sản lỡ quên chưa đưa vào trust vào trust khi mất",
+"Hủy trust",
+"Thay cho bảo hiểm"
+],
+"a": 1,
+"e": "Pour-over will gom tài sản còn sót bên ngoài vào trust (những tài sản này vẫn có thể qua probate)."
+},
+{
+"id": "q49",
+"q": "ITIN bị hết hạn khi nào?",
+"o": [
+"Không bao giờ",
+"Không dùng trên tờ khai thuế liên bang 3 năm liên tiếp",
+"Sau 1 năm",
+"Khi đổi địa chỉ"
+],
+"a": 1,
+"e": "ITIN hết hạn nếu không dùng trên tờ khai thuế liên bang 3 năm liên tiếp. Xin / gia hạn bằng Form W-7."
+},
+{
+"id": "q50",
+"q": "Người không có giấy tờ hợp lệ (undocumented) mua bảo hiểm qua Covered California được không?",
+"o": [
+"Được, có trợ cấp",
+"Không qua Covered CA; có thể mua thẳng với hãng (off-exchange), không trợ cấp",
+"Chỉ mua được Medicare",
+"Được nếu có ITIN"
+],
+"a": 1,
+"e": "Covered CA đòi hỏi công dân hoặc cư trú hợp pháp."
+}
+]

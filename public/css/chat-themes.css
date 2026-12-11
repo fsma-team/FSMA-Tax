@@ -1,0 +1,37 @@
+/* v91: Chat looks. Chosen in Chat settings, saved per person (prefs.pct), so the app, the web chat and the phone all use the same one. "classic" = no rules here. */
+html[data-pct=modern] .pc{--line:#eceff5;--line2:#f1f3f8;--muted:#6b7280;--faint:#9ca3af;--link:#4f46e5;--me:linear-gradient(135deg,#6366f1,#4f46e5);--bg2:#fff;color:#111827;font-family:"Inter","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+html[data-pct=modern] .pc .left,html[data-pct=modern] .pc .center,html[data-pct=modern] .pc .rcol,html[data-pct=modern] .pc .comp,html[data-pct=modern] .pc .lhead,html[data-pct=modern] .pc .rtabs,html[data-pct=modern] .pc .rbody,html[data-pct=modern] .pc .ptabs,html[data-pct=modern] .pc .dlist,html[data-pct=modern] .pc .pop,html[data-pct=modern] .pc .menu,html[data-pct=modern] .pc .pm,html[data-pct=modern] .pc .mycard,html[data-pct=modern] .pc .ptoast,html[data-pct=modern] .pc .fxmenu,html[data-pct=modern] .pc .picker,html[data-pct=modern] .pc .spick{background:#fff;color:#111827}
+html[data-pct=modern] .pc.chat,html[data-pct=modern] .pc .msgs,html[data-pct=modern] .pc .pop .msgs{background-color:#fff}
+html[data-pct=modern] .pc .chead,html[data-pct=modern] .pc .phead{background:#fff;color:#111827}
+html[data-pct=modern] .pc .chead .ttl,html[data-pct=modern] .pc .phead .nm{color:#111827}
+html[data-pct=modern] .pc .chead .sub2,html[data-pct=modern] .pc .chead .sub2 *{color:#111827;opacity:.8}
+html[data-pct=modern] .pc .conv:hover{background:#f3f4fb}
+html[data-pct=modern] .pc .bub{background:#f3f4f8;color:#111827;border-color:#eceff5;border-radius:16px}
+html[data-pct=modern] .pc .m.me .bub{background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;border-color:transparent}
+html[data-pct=modern] .pc .m.me .bub a,html[data-pct=modern] .pc .m.me .bub .tm{color:#fff;opacity:.8}
+html[data-pct=modern] .pc .chip{background:transparent;color:#6b7280;border-color:#eceff5}
+html[data-pct=modern] .pc .chip.on,html[data-pct=modern] .pc .rtabs button.on{background:#4f46e5;border-color:#4f46e5;color:#fff}
+html[data-pct=modern] .pc .ub,html[data-pct=modern] .ptabs .ub{background:#4f46e5;color:#fff}
+html[data-pct=modern] .pc .day span{background:#f1f3f8;color:#6b7280}
+html[data-pct=modern] .pc textarea,html[data-pct=modern] .pc input[type=text],html[data-pct=modern] .pc .search,html[data-pct=modern] .pc select{background:#fff;color:#111827;border-color:#eceff5}
+html[data-pct=modern] .pc .crow,html[data-pct=modern] .pc .tools{background:transparent}
+html[data-pct=modern] .ptop{background:#fff;color:#111827}
+html[data-pct=modern] .pc .ibtn,html[data-pct=modern] .pc .menu button,html[data-pct=modern] .pc .rtabs button{color:#111827}
+html[data-pct=modern] .pc .pic{border-radius:50%!important}
+html[data-pct=modern] .pc .conv{border-bottom:0;border-radius:10px;margin:1px 6px}
+html[data-pct=modern] .pc .conv.on,html[data-pct=modern] .pc .conv:hover{background:#eef2ff}
+html[data-pct=modern] .pc .rail{background:#4f46e5}
+
+/* v92: app skin variables per theme */
+html[data-pct=modern] body.chat-app .pc { --s-accent: #4f46e5; --s-link: #4f46e5; --s-chip: #f3f4f8; --s-hover: #f3f4fb; --s-line: #eceff5; }
+html[data-pct] body.chat-app .pc .hpic .face.hbadge { background-color: transparent; box-shadow: 0 0 0 2px var(--s-surface); padding: 0; }
+
+/* v92.8: Hiện đại has white headers - the white header buttons (A- A+ ⚙ ▲ ✕ BUZZ) vanished */
+html[data-pct=modern] .pc .phead button { color: #4f46e5; opacity: 1; }
+html[data-pct=modern] .pc .phead button:hover { background: #eef2ff; }
+html[data-pct=modern] .pc .phead .pbz { color: #4f46e5; border-color: #aab0e8; }
+html[data-pct=modern] .pc .phead .fsb button, html[data-pct=modern] .pc .lrow .fsb button { background: #f3f4fb !important; border: 1px solid #d5d9ee !important; color: #4f46e5 !important; border-radius: 6px; font-size: 12.5px !important; padding: 3px 8px !important; }
+html[data-pct=modern] .pc .phead .nm small { color: #6b7280; opacity: 1; }
+html[data-pct=modern] .pc .phead { border-bottom: 1px solid #eceff5; }
+html[data-pct=modern] .pc .chead button, html[data-pct=modern] .pc .chead .ibtn { color: #4f46e5; }
+html[data-pct=modern] .pc .phead .ub, html[data-pct=modern] .pc .phead .bd { background: #4f46e5; color: #fff; }
