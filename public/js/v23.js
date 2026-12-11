@@ -48,7 +48,7 @@
     if (page === 'settings') { S.setSub = SET_SUB.indexOf(b) >= 0 ? b : 'users'; if (S.pSet !== undefined) S.pSet = b && SET_SUB.indexOf(b) >= 0 ? b : null; }
     if (page === 'appt') {
       var v = b ? dec(b) : 'Office';
-      var ok = v === 'Office' || v === 'Work Schedule' || v === 'Changes' || (S.staff || []).some(function (s) { return s.name === v; });
+      var ok = v === 'Office' || v === 'Work Schedule' || v === 'Changes' || v === 'Called' || (S.staff || []).some(function (s) { return s.name === v; });
       S.apptSub = ok ? v : 'Office';
     }
     if (page === 'pay' && window.PAY20) PAY20.go(b || 'home', true);

@@ -83,7 +83,7 @@ export async function publicAction(token, action, body, { getSettings, linkUpser
     const last = rows[0];
     if (body.on) { if (!last || last.kind !== 'callback') await change(sql, token, 'callback', bk, '', name); }
     else if (last && last.kind === 'callback') {
-      if (last.seen_at) await change(sql, token, 'callback_undo', bk, '', name); // staff already saw it: tell them it was withdrawn
+      if (last.seen_at) { await change(sql, token, 'callback_undo', bk, '', name); await sql`update booking_changes set seen_at=now() where token=${token} and kind='callback_undo' and seen_at is null`; } // v24.1
       else await sql`delete from booking_changes where id=${last.id}`;
     }
     return publicView(token, getSettings);
@@ -122,14 +122,29 @@ export async function publicAction(token, action, body, { getSettings, linkUpser
 }
 
 // ---------- staff side ----------
+// v24.1: edits / cancels in one list, call-back requests apart (pending = not "Called" yet)
 export async function listChanges() {
   const sql = db();
-  const rows = await sql`select c.id, c.token, c.kind, c.cal, c.day, c.slot, c.client, c.before, c.after, c.at, c.seen_at, c.seen_by,
-      b.cal as now_cal, b.day as now_day, b.slot as now_slot, b.client as now_client, b.phone as now_phone
-    from booking_changes c left join bookings b on b.token=c.token
-    where c.seen_at is null or c.at > now() - interval '60 days' order by (c.seen_at is null) desc, c.at desc limit 200`;
-  const [{ n }] = await sql`select count(*)::int as n from booking_changes where seen_at is null`;
-  return { unseen: n, rows: rows.map((r) => ({ ...r, id: Number(r.id) })) };
+  const pick = (cond, order, max) => sql`select c.id, c.token, c.kind, c.cal, c.day, c.slot, c.client, c.before, c.after, c.at, c.seen_at, c.seen_by,
+      b.cal as now_cal, b.day as now_day, b.slot as now_slot, b.client as now_client, coalesce(b.phone, l.data->>'phone') as now_phone
+    from booking_changes c left join bookings b on b.token=c.token left join booking_links l on l.token=c.token
+    where ${cond} order by ${order} limit ${max}`;
+  const edits = sql`c.kind in ('cancel','name','phone','email')`;
+  const rows = await pick(sql`${edits} and (c.seen_at is null or c.at > now() - interval '60 days')`, sql`(c.seen_at is null) desc, c.at desc`, 200);
+  const calls = await pick(sql`c.kind='callback' and c.seen_at is null`, sql`c.at desc`, 100);
+  const called = await pick(sql`c.kind='callback' and c.seen_at > now() - interval '120 days'`, sql`c.seen_at desc`, 200);
+  const [{ n }] = await sql`select count(*)::int as n from booking_changes c where ${edits} and c.seen_at is null`;
+  const today = todayLA();
+  const tomorrow = new Date(Date.parse(today + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10);
+  const out = (list) => list.map((r) => ({ ...r, id: Number(r.id), now_phone: fmtPhone(r.now_phone) }));
+  return { unseen: n, today, tomorrow, rows: out(rows), calls: out(calls), called: out(called) };
+}
+// v24.1: somebody pressed "Called" by mistake
+export async function unmarkCalled(id) {
+  const sql = db();
+  const [c] = await sql`update booking_changes set seen_at=null, seen_by=null where id=${id} and kind='callback' returning token, after`;
+  if (c) await sql`delete from booking_changes where token=${c.token} and after=${c.after} and kind='callback_undo' and id > ${id}`;
+  return { ok: true };
 }
 export async function bookingHistory(token) {
   const sql = db();

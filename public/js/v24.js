@@ -1,13 +1,14 @@
 /* v24: Appointment changes (client edits / cancels / call-back requests), new sign-in with passkey, no on-screen instructions. */
 (function () {
-  S.chg = { unseen: 0, rows: null };
-  var marks = {}; // booking token -> true while it has an unread change
+  S.chg = { unseen: 0, rows: null, calls: [], called: [] };
+  var marks = {}, calls = {}; // booking token -> unread change / call back still to do
 
   function loadChanges(force) {
     if (!S.me) return Promise.resolve();
     return api('GET', '/changes').then(function (d) {
-      var sig = JSON.stringify(d), changed = sig !== S._chgSig; S._chgSig = sig; S.chg = d; marks = {};
+      var sig = JSON.stringify(d), changed = sig !== S._chgSig; S._chgSig = sig; S.chg = d; marks = {}; calls = {};
       d.rows.forEach(function (r) { if (!r.seen_at) marks[r.token] = true; });
+      d.calls.forEach(function (r) { calls[r.token] = true; });
       if (!changed && !force) return;
       badge(); paintMarks();
       if (S.page === 'appt' && !uiBusy() && !S._dk) renderKeep();
@@ -15,56 +16,92 @@
   }
   setInterval(function () { if (S.me && !document.hidden && Date.now() - S.lastAct < 30 * 60 * 1000) loadChanges(); }, 30000);
 
-  function badge() {
-    var n = S.chg.unseen;
+  var DOT = '<i class="dot241" title="Requested call back"></i>';
+  function badge() { // v24.1: yellow dot on the Appointment menu while somebody waits for a call
     [].forEach.call(document.querySelectorAll('#nav [data-p="appt"], #pbar [data-pb="appt"]'), function (b) {
-      var x = b.querySelector('.chgn24'); if (x) x.remove();
-      if (n) b.insertAdjacentHTML('beforeend', '<span class="chgn24">' + n + '</span>');
+      var x = b.querySelector('.dot241'); if (x) x.remove();
+      if (S.chg.calls.length) b.insertAdjacentHTML('beforeend', DOT);
     });
   }
   function paintMarks() {
     [].forEach.call(document.querySelectorAll('td.bk[data-k], .pbk[data-bk]'), function (c) {
       var b = S.bookings[c.getAttribute('data-k') || c.getAttribute('data-bk')];
       c.classList.toggle('chg24', !!(b && b.tk && marks[b.tk]));
+      var on = !!(b && b.tk && calls[b.tk]), dot = c.querySelector('.celldot241'); // a real element: the themes hide td::after
+      c.classList.toggle('call241', on);
+      if (on && !dot) c.insertAdjacentHTML('beforeend', '<i class="celldot241" title="Requested call back"></i>');
+      if (!on && dot) dot.remove();
     });
   }
 
-  // ---------- the tab ----------
+  // ---------- tabs and lists ----------
   var ACT = { cancel: 'Cancelled', name: 'Edited name', phone: 'Edited phone', email: 'Edited email', callback: 'Call back request', callback_undo: 'Call back withdrawn' };
   var shortTs = function (ts) { return new Date(ts).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', month: '2-digit', day: '2-digit', hour: 'numeric', minute: '2-digit' }).replace(',', ''); };
-  function table() {
-    var d = S.chg;
-    if (!d.rows) return '<h2 class="chgh24">Client changes made</h2><div class="muted">Đang tải…</div>';
-    var rows = d.rows.map(function (r) {
-      var cb = r.kind === 'callback' || r.kind === 'callback_undo';
-      var phone = r.now_phone ? '<small>' + esc(r.now_phone) + '</small>' : '';
-      return '<tr class="' + (r.seen_at ? 'seen' : 'new') + '"><td class="w">' + shortTs(r.at) + '</td><td data-l="Client"><b>' + esc(r.now_client || r.client) + '</b>' + (cb ? phone : '') + '</td>' +
-        '<td class="a24 ' + r.kind + '">' + ACT[r.kind] + '</td><td class="muted" data-l="Before">' + esc(r.before || '—') + '</td><td data-l="After">' + esc(r.after) + '</td>' +
-        '<td class="w act24">' + (r.seen_at ? '<span class="muted">✓ ' + esc(r.seen_by || '') + '</span>' : '<button data-seen="' + r.id + '">Seen</button>') + (r.day ? ' · <button data-open="' + r.id + '">Open</button>' : '') + '</td></tr>';
-    }).join('');
-    return '<h2 class="chgh24">Client changes made</h2>' + (d.rows.length ? '<div class="wrap"><table class="t2 chg24t"><tr><th>Time</th><th>Client</th><th>Actions</th><th>Before</th><th>After</th><th></th></tr>' + rows + '</table></div>' : '<div class="muted">No changes yet.</div>');
+  var hour = function (slot) { var p = String(slot).split(':'), h = +p[0]; return ((h + 11) % 12 + 1) + ':' + p[1] + ' ' + (h < 12 ? 'AM' : 'PM'); };
+  var head = function (x) { return '<h2 class="chgh24">' + x + '</h2>'; };
+  var none = function (x) { return '<div class="muted">' + x + '</div>'; };
+
+  function changeTable(list, first, when) {
+    return '<div class="wrap"><table class="t2 chg24t"><tr><th>' + first + '</th><th>Client</th><th>Actions</th><th>Before</th><th>After</th><th></th></tr>' + list.map(function (r) {
+      return '<tr class="' + (r.seen_at ? 'seen' : 'new') + '"><td class="w">' + when(r) + '</td><td><b>' + esc(r.now_client || r.client) + '</b></td><td class="a24 ' + r.kind + '">' + ACT[r.kind] + '</td>' +
+        '<td class="muted" data-l="Before">' + esc(r.before || '—') + '</td><td data-l="After">' + esc(r.after) + '</td>' +
+        '<td class="w act24">' + (r.seen_at ? '<span class="muted">✓ ' + esc(r.seen_by || '') + '</span>' : '<button data-seen="' + r.id + '">Seen</button>') + ' · <button data-open="' + r.id + '">Open</button></td></tr>';
+    }).join('') + '</table></div>';
   }
-  var tabBtn = function () { return '<button class="btn' + (S.apptSub === 'Changes' ? ' on' : '') + '" data-sub="Changes">Appointment changes' + (S.chg.unseen ? ' (' + S.chg.unseen + ')' : '') + '</button>'; };
+  function callCards() {
+    var list = S.chg.calls;
+    return head('Requested call back (' + list.length + ')') + (list.length ? '<div class="cards241">' + list.map(function (r) {
+      return '<div class="card241"><i class="dot241"></i><div><b>' + esc(r.now_client || r.client) + '</b><span>' + esc(r.after) + '</span><small>' + esc(r.now_phone) + ' · ' + shortTs(r.at) + '</small></div><button data-called="' + r.id + '">Called</button></div>';
+    }).join('') + '</div>' : none('No requests.'));
+  }
+  function nearList(cal) { // appointments of THIS calendar, today and tomorrow, that the client changed
+    var d = S.chg;
+    var key = function (r) { return (r.now_day || r.day) + ' ' + (r.now_slot || r.slot); };
+    var list = (d.rows || []).filter(function (r) { var day = r.now_day || r.day; return (r.now_cal || r.cal) === cal && (day === d.today || day === d.tomorrow); })
+      .sort(function (a, b) { return key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0; });
+    return head('Changes · today &amp; tomorrow') + (list.length ? changeTable(list, 'Appointment', function (r) { return ((r.now_day || r.day) === d.today ? 'Today ' : 'Tomorrow ') + hour(r.now_slot || r.slot); }) : none('No changes.'));
+  }
+  function under(cal) { return S.chg.rows ? '<div class="under241">' + (cal === 'Office' ? callCards() : '') + nearList(cal) + '</div>' : ''; }
+  function changesPage() {
+    if (!S.chg.rows) return head('Client changes made') + none('Đang tải…');
+    return head('Client changes made') + (S.chg.rows.length ? changeTable(S.chg.rows, 'Time', function (r) { return shortTs(r.at); }) : none('No changes yet.'));
+  }
+  function calledPage() {
+    var list = S.chg.called;
+    return head('Called back') + (list.length ? '<div class="wrap"><table class="t2 chg24t called241"><tr><th>Called at</th><th>Client</th><th>Phone</th><th>Service</th><th>Requested</th><th>Called by</th><th></th></tr>' + list.map(function (r) {
+      return '<tr><td class="w">' + shortTs(r.seen_at) + '</td><td><b>' + esc(r.now_client || r.client) + '</b></td><td class="w">' + esc(r.now_phone) + '</td><td>' + esc(r.after) + '</td><td class="muted w" data-l="Requested">' + shortTs(r.at) + '</td><td data-l="Called by"><b>' + esc(r.seen_by || '') + '</b></td><td class="act24"><button data-uncall="' + r.id + '">UNDO</button></td></tr>';
+    }).join('') + '</table></div>' : none('Nothing yet.'));
+  }
+
+  var OWN = { Changes: changesPage, Called: calledPage };
+  var tabBtns = function () {
+    return '<button class="btn' + (S.apptSub === 'Changes' ? ' on' : '') + '" data-sub="Changes">Appointment changes' + (S.chg.unseen ? ' (' + S.chg.unseen + ')' : '') + '</button>' +
+      '<button class="btn' + (S.apptSub === 'Called' ? ' on' : '') + '" data-sub="Called">Called back</button>';
+  };
+  var officeDot = function (h) { return S.chg.calls.length ? h.replace(/(data-sub="Office">Office)(<\/button>)/, '$1' + DOT + '$2') : h; };
   var SUBS = ['Office', 'Daniel', 'Peter', 'Work Schedule'];
+  var CALS = ['Office', 'Daniel', 'Peter'];
 
   var _pa = pageAppt;
   pageAppt = function () {
-    if (S.apptSub === 'Changes') {
-      return '<div class="appt21 apx apv-4 pst-1"><div class="appt19"><div class="page-head ah21"><div><h1>Appointment</h1></div></div><div class="sub-tabs abar21">' +
-        SUBS.map(function (n) { return '<button class="btn" data-sub="' + n + '">' + n + '</button>'; }).join('') + tabBtn() + '</div>' + table() + '</div></div>';
+    if (OWN[S.apptSub]) {
+      return officeDot('<div class="appt21 apx apv-4 pst-1"><div class="appt19"><div class="page-head ah21"><div><h1>Appointment</h1></div></div><div class="sub-tabs abar21">' +
+        SUBS.map(function (n) { return '<button class="btn" data-sub="' + n + '">' + n + '</button>'; }).join('') + tabBtns() + '</div>' + OWN[S.apptSub]() + '</div></div>');
     }
-    var h = _pa();
-    return h.replace(/(<button class="btn[^"]*" data-sub="Work Schedule">Work Schedule<\/button>)/, '$1' + tabBtn());
+    var h = _pa().replace(/(<button class="btn[^"]*" data-sub="Work Schedule">Work Schedule<\/button>)/, '$1' + tabBtns());
+    return officeDot(h) + (CALS.indexOf(S.apptSub) >= 0 ? under(S.apptSub) : '');
   };
   var _ph = phoneAppt;
   phoneAppt = function () {
-    var btn = '<button class="' + (S.apptSub === 'Changes' ? 'on' : '') + '" data-sub="Changes">Changes' + (S.chg.unseen ? ' (' + S.chg.unseen + ')' : '') + '</button>';
-    if (S.apptSub === 'Changes') return '<div class="pat"><div class="phtabs">' + ['Office', 'Daniel', 'Peter'].map(function (n) { return '<button data-sub="' + n + '">' + n + '</button>'; }).join('') + btn + '</div></div>' + table();
-    return _ph().replace(/(data-sub="Peter">Peter<\/button>)/, '$1' + btn);
+    var btns = '<button class="' + (S.apptSub === 'Changes' ? 'on' : '') + '" data-sub="Changes">Changes' + (S.chg.unseen ? ' (' + S.chg.unseen + ')' : '') + '</button>' +
+      '<button class="' + (S.apptSub === 'Called' ? 'on' : '') + '" data-sub="Called">Called</button>';
+    if (OWN[S.apptSub]) return officeDot('<div class="pat"><div class="phtabs">' + CALS.map(function (n) { return '<button data-sub="' + n + '">' + n + '</button>'; }).join('') + btns + '</div></div>') + OWN[S.apptSub]();
+    var h = _ph().replace(/(data-sub="Peter">Peter<\/button>)/, '$1' + btns);
+    return officeDot(h) + (CALS.indexOf(S.apptSub) >= 0 ? under(S.apptSub) : '');
   };
   var _bp = bindPhoneAppt;
   bindPhoneAppt = function () {
-    if (S.apptSub !== 'Changes') return _bp.apply(this, arguments);
+    if (!OWN[S.apptSub]) return _bp.apply(this, arguments);
     $$('[data-sub]').forEach(function (b) { b.onclick = function () { S.apptSub = b.getAttribute('data-sub'); render(); }; });
   };
 
@@ -79,12 +116,13 @@
     });
   }
   document.addEventListener('click', function (e) {
-    var t = e.target.closest && e.target.closest('[data-seen],[data-open]');
-    if (!t || !t.closest('.chg24t')) return;
-    var id = +t.getAttribute('data-seen') || +t.getAttribute('data-open');
-    var r = S.chg.rows.filter(function (x) { return x.id === id; })[0];
-    if (t.hasAttribute('data-seen')) api('POST', '/changes/' + id + '/seen').then(function () { return loadChanges(true); }).catch(fail);
-    else if (r) openChange(r);
+    var t = e.target.closest && e.target.closest('.chg24t [data-seen], .chg24t [data-open], .chg24t [data-uncall], [data-called]');
+    if (!t) return;
+    var done = function () { return loadChanges(true); };
+    if (t.hasAttribute('data-called')) { t.disabled = true; api('POST', '/changes/' + t.getAttribute('data-called') + '/seen').then(done).catch(fail); }
+    else if (t.hasAttribute('data-uncall')) api('POST', '/changes/' + t.getAttribute('data-uncall') + '/unseen').then(done).catch(fail);
+    else if (t.hasAttribute('data-seen')) api('POST', '/changes/' + t.getAttribute('data-seen') + '/seen').then(done).catch(fail);
+    else { var id = +t.getAttribute('data-open'); var r = S.chg.rows.filter(function (x) { return x.id === id; })[0]; if (r) openChange(r); }
   });
 
   // ---------- booking pop-up: who booked + what the client changed ----------

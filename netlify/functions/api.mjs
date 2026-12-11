@@ -11,7 +11,7 @@ import { SCHEMA_V20 } from '../lib/schema20.mjs';
 import { SCHEMA_V24 } from '../lib/schema24.mjs'; // v24
 import * as PUB from '../lib/pub.mjs';
 import * as MFA from '../lib/mfa.mjs';
-import { smsCfg, checkSms, fill, fmtDay, fmtHour, linkOf, linkData, newBookToken, laNow, inSeason, queueSms, sendOne, sendAtFor, shortName, siteUrl } from '../lib/sms.mjs';
+import { smsCfg, checkSms, fill, fmtDay, fmtHour, linkOf, linkData, newBookToken, laNow, inSeason, queueSms, sendOne, sendAtFor, shortName, siteUrl, fmtPhone } from '../lib/sms.mjs';
 
 const STATUS = ['', 'E-file', 'Accepted', 'Rejected', 'Hold', 'Paper Mailed', 'Refund'];
 const METHODS = ['Cash', 'Check', 'Zelle', 'Venmo'];
@@ -599,7 +599,7 @@ async function delBlackout(user, id) {
 }
 
 // ---------- bookings ----------
-const bookOut = (b) => ({ id: Number(b.id), cal: b.cal, date: b.day, slot: b.slot, span: b.span, n: b.client, p: b.phone, f: b.files, s: b.preparer, note: b.note, sms: b.sms !== false, tk: b.token || '', biz: !!b.biz, em: b.email || '' });
+const bookOut = (b) => ({ id: Number(b.id), cal: b.cal, date: b.day, slot: b.slot, span: b.span, n: b.client, p: fmtPhone(b.phone), f: b.files, s: b.preparer, note: b.note, sms: b.sms !== false, tk: b.token || '', biz: !!b.biz, em: b.email || '' });
 
 // v17: customer link + text message after a booking is saved / moved / cancelled
 async function linkUpsert(sql, b, status) {
@@ -1152,6 +1152,7 @@ const routes = [
   ['GET', '/changes', () => PUB.listChanges()],
   ['GET', '/changes/history', (x) => PUB.bookingHistory(String(x.url.searchParams.get('token') || ''))],
   ['POST', '/changes/:id/seen', (x) => PUB.markSeen(x.user, x.id)],
+  ['POST', '/changes/:id/unseen', (x) => PUB.unmarkCalled(x.id)], // v24.1
   ['GET', '/my/mfa', (x) => { requireAdmin(x.user); return MFA.myMfa(x.user); }],
   ['POST', '/my/mfa/add/options', (x) => { requireAdmin(x.user); return MFA.addOptions(x.req, x.user); }],
   ['POST', '/my/mfa/add', (x) => { requireAdmin(x.user); return MFA.addPasskey(x.req, x.user, x.body); }],

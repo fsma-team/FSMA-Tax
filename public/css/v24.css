@@ -54,3 +54,32 @@ td.bk.chg24{box-shadow:inset 0 0 0 2px #e8890c !important}
 .sec24{margin-top:18px}.sec24-row{margin-top:8px}
 .print24{display:none}
 @media print{body.printing24 > *{display:none !important}body.printing24 > .print24{display:block !important;font:20px/1.8 monospace;padding:30px}}
+
+/* ===== v24.1 ===== */
+.dot241{display:inline-block;width:10px;height:10px;margin-left:6px;border-radius:50%;background:#f5b800;vertical-align:middle;flex:none}
+td.bk.call241,.pbk.call241{position:relative !important}
+.appt21 .week.w19 td.bk > .celldot241,.celldot241{position:absolute !important;right:5px;top:5px;width:11px;height:11px;border-radius:50%;background:#f5b800;box-shadow:0 0 0 2px #fff;z-index:3 !important;pointer-events:none}
+.under241{margin-top:6px}
+.under241 .chgh24{font-size:15px;margin:18px 0 8px}
+.cards241{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.card241{display:flex;align-items:center;gap:8px;padding:7px 9px;background:#fff6d6;border:1px solid #f1e2a6;border-radius:8px;color:#2b333b}
+.card241 .dot241{margin:0}
+.card241 div{flex:1;min-width:0;line-height:1.35}
+.card241 b,.card241 span,.card241 small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card241 b{font-size:13px}.card241 span{font-size:12px}.card241 small{font-size:11px;color:#6b7580}
+.card241 button{border:1px solid #cbb35a;background:#fff;color:#2b333b;border-radius:6px;padding:5px 10px;font:600 12px inherit;font-family:inherit;cursor:pointer;min-height:30px}
+.called241 .act24 button{font-weight:700}
+@media (max-width:1100px){.cards241{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:760px){
+  .cards241{grid-template-columns:minmax(0,1fr)}
+  .card241 button{min-height:38px;padding:8px 14px}
+  .under241{padding-bottom:70px}
+  .chg24t td[data-l="Requested"]::before{content:"Requested: "}
+  .chg24t td[data-l="Called by"]::before{content:"Called by: "}
+}
+/* v24.1: five phone tabs + "+ Appt" on one line */
+@media (max-width:760px){
+  .phtabs{flex-wrap:wrap !important;row-gap:4px !important;column-gap:2px !important}
+  .phtabs button{padding-left:5px !important;padding-right:5px !important;white-space:nowrap;font-size:12px !important}
+  .phtabs .dot241{width:8px;height:8px;margin-left:4px}
+}

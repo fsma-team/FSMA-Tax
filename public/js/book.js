@@ -36,12 +36,12 @@
     return '';
   }
   function services() {
-    return '<section class="card svc"><div class="head"><h2>Free 30-minute consultation</h2><p>Have questions beyond your tax return? Choose a topic and our team will call you.</p></div><div class="grid">' +
+    return '<section class="card svc"><div class="head"><h2>Free 30-minute consultation</h2><p>Have questions beyond your tax return? Pick a topic and we’ll call you back.</p></div><div class="grid">' +
       SVC.map(function (s, i) {
         var on = D.requested.indexOf(s[0]) >= 0;
         return '<div class="tile' + (on ? ' on' : '') + '"><span class="dot d' + i + '"></span><b>' + esc(s[1]) + '</b><p>' + esc(s[2]) + '</p>' +
-          (on ? '<div class="done"><span>✓ Requested</span><button type="button" class="link undo" data-svc="' + s[0] + '" data-on="0">Undo</button></div>'
-            : '<button type="button" class="link" data-svc="' + s[0] + '" data-on="1">Call me →</button>') + '</div>';
+          (on ? '<div class="done"><span>✓ Request sent</span><button type="button" class="link undo" data-svc="' + s[0] + '" data-on="0">Undo</button></div>'
+            : '<button type="button" class="ask" data-svc="' + s[0] + '" data-on="1">Request a callback</button>') + '</div>';
       }).join('') + '</div><div class="trust"><span><i>★</i> 4.9 on Google (34 reviews)</span><span>Multi-licensed since 2012</span></div></section>';
   }
   function tail() {
