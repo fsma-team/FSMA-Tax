@@ -377,7 +377,7 @@ refreshWeek=function(wk){wk=wk||S.weekStart;var me1=_wkReq[wk]=(_wkReq[wk]||0)+1
   return api("GET","/bookings?from="+wk+"&to="+addDays(wk,6)).then(function(list){if(me1!==_wkReq[wk])return;var first=!S.bkWeeks[wk];S.bkWeeks[wk]=true;
     var before=bkSnap(wk);
     Object.keys(S.bookings).forEach(function(k){var d=k.split("|")[1];if(d>=wk&&d<=addDays(wk,6))delete S.bookings[k]});
-    list.forEach(function(b){S.bookings[b.cal+"|"+b.date+"|"+b.slot]={n:b.n,p:b.p,f:b.f,s:b.s,note:b.note,span:b.span,id:b.id,sms:b.sms,tk:b.tk,biz:!!b.biz}});
+    list.forEach(function(b){S.bookings[b.cal+"|"+b.date+"|"+b.slot]={n:b.n,p:b.p,f:b.f,s:b.s,note:b.note,span:b.span,id:b.id,sms:b.sms,tk:b.tk,biz:!!b.biz,up:b.up,em:b.em}});
     if((first||bkSnap(wk)!==before)&&S.page==="appt"&&S.apptSub!=="Work Schedule"&&S.weekStart===wk&&!uiBusy()&&!S._dk)renderKeep();
   }).catch(function(){})};
 apiSaveBooking=function(cal,day,slot,b,old){

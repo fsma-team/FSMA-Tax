@@ -43,7 +43,7 @@ function init(D) {
     b.city = (b.addr.match(/,\s*([^,]+?),?\s+(CA|SC|MO|TX|NV|AZ|WA|OR)\b/i) || b.addr.match(/\s([A-Za-z ]+?)\s+CA\s+\d/) || [])[1] || '';
     const p = b.payroll;
     // v24.2 (T4): the server no longer sends secrets, only has_* flags. Values come from POST /pr/reveal (password + log) and are hidden again after 60 s.
-    b.fk = { ssn: '', pin: '', pw: '', bank: '' }; b.rv = false;
+    b.fk = { ssn: b.ssn || '', pin: p ? p.pin || '' : '', pw: p ? p.pw || '' : '', routing: p ? p.routing || '' : '', account: p ? p.account || '' : '' }; b.rv = true; // v25: always shown (admin only)
     b.rep ||= {};
   });
   BKEY = B.map((b) => [nkey(b.name), b]);
@@ -104,8 +104,10 @@ const missing = (b) => [!b.ein && 'EIN', !b.phone && 'phone', !b.owner && 'owner
 const feeTxt = (b) => b.payroll ? (b.payroll.fee != null ? usd(b.payroll.fee) : esc(b.payroll.fee_txt) || '—') : '—';
 // v24.2 (T4): secret cell. Hidden = "••••••" (click = ask password). Shown = the normal copy cell.
 const hasSec = (b, k) => k === 'ssn' ? !!b.has_ssn : k === 'pin' ? !!(b.payroll && b.payroll.has_pin) : k === 'pw' ? !!(b.payroll && b.payroll.has_pw) : !!(b.payroll && b.payroll.has_bank);
-const secCell = (b, k, cls = '') => !hasSec(b, k) ? '<span class="faint">—</span>' : b.rv ? cp(b.fk[k], cls) : `<span class="rvm" data-rv="${b.id}" title="Click to show (asks your password)">••••••</span>`;
-const hideSecrets = (b) => { b.rv = false; b.fk = { ssn: '', pin: '', pw: '', bank: '' }; clearTimeout(b.rvT); };
+// v25: bank = routing and account as two separate copy chips on the same row (before: one chip that copied both)
+const bankChips = (b, cls) => (b.fk.routing && b.fk.account) ? `${cp(b.fk.routing, cls)} / ${cp(b.fk.account, cls)}` : cp(b.fk.routing || b.fk.account, cls);
+const secCell = (b, k, cls = '') => !hasSec(b, k) ? '<span class="faint">—</span>' : b.rv ? (k === 'bank' ? bankChips(b, cls) : cp(b.fk[k], cls)) : `<span class="rvm" data-rv="${b.id}" title="Click to show (asks your password)">••••••</span>`;
+const hideSecrets = (b) => { b.rv = false; b.fk = { ssn: '', pin: '', pw: '', routing: '', account: '' }; clearTimeout(b.rvT); };
 const cp = (v, cls = '') => v ? `<span class="copy ${cls}" data-copy="${esc(v)}">${esc(v)}</span>` : '<span class="faint">—</span>';
 
 // email templates (Settings)
@@ -207,7 +209,7 @@ function bizBody(b, inPop) {
   if (same.length) links.push(['Same owner', same.map((x) => `<a href="#/p/b/${x.id}" data-biz="${x.id}">${esc(x.name)}</a>`).join(', ')]);
   return `<div class="bd-head"><div><h1>${esc(b.name)}</h1>
       <div class="client-meta"><b style="color:#333">${esc(b.type) || 'Type ?'}</b>${svcHtml(b)}${missing(b).length ? `<span class="late small">missing ${missing(b).join(', ')}</span>` : ''}</div></div>
-    <div class="btnrow">${p && p.active ? `<button class="btn" data-email="${b.id}">Prep email</button>` : ''}<button class="btn bkbtn" data-bk="${b.id}">Bookkeeping</button>${b.rv ? `<button class="btn" data-rvhide="${b.id}">Hide secrets</button>` : ''}<button class="btn" data-edit="${b.id}">Edit</button>${inPop ? '<button class="btn" data-x>Close</button>' : ''}</div></div>
+    <div class="btnrow">${p && p.active ? `<button class="btn" data-email="${b.id}">Prep email</button>` : ''}<button class="btn bkbtn" data-bk="${b.id}">Bookkeeping</button>${false ? `<button class="btn" data-rvhide="${b.id}">Hide secrets</button>` : ''}<button class="btn" data-edit="${b.id}">Edit</button>${inPop ? '<button class="btn" data-x>Close</button>' : ''}</div></div>
   <div class="bd-grid">
     <div class="kvbox">${kv('Business name', cp(b.name))}${kv('Entity type', esc(b.type) || '<span class="faint">?</span>')}${kv('EIN', cp(b.ein, 'num'))}${kv('SOS #', cp(b.sos))}${kv('EDD #', p ? cp(p.eddno) : '<span class="faint">—</span>')}${kv('EFTPS PIN', secCell(b, 'pin', 'num'))}${kv('Password', p && p.has_pw ? secCell(b, 'pw') : p && p.pw_note ? `<span class="soon">${esc(p.pw_note)}</span>` : '<span class="faint">—</span>')}</div>
     <div class="kvbox">${kv('Pay period & fee', p ? `${pp(p.active ? p.period : '')} <b class="num">${feeTxt(b)}</b><span class="muted small"> / month</span>` : '<span class="faint">N/a</span>')}${kv('Address', cp(b.addr))}${kv('Phone', cp(b.phone))}${kv('Email', cp(b.email))}${kv('Owner', cp(b.owner))}${kv('Owner SSN', secCell(b, 'ssn', 'num'))}${kv('Business bank', secCell(b, 'bank', 'num'))}</div>
@@ -404,7 +406,7 @@ function askReveal(id) {
   const pw = $('#rvpw', ov); setTimeout(() => pw.focus(), 30);
   const go = () => { const bt = $('#rvgo', ov); bt.disabled = true; $('#rverr', ov).textContent = '';
     api('POST', '/pr/reveal', { bid: id, password: pw.value }).then((v) => {
-      b.fk = { ssn: v.ssn || '', pin: v.pin || '', pw: v.pw || '', bank: [v.routing, v.account].filter(Boolean).join(' / ') }; b.rv = true; ov.remove();
+      b.fk = { ssn: v.ssn || '', pin: v.pin || '', pw: v.pw || '', routing: v.routing || '', account: v.account || '' }; b.rv = true; ov.remove();
       clearTimeout(b.rvT); b.rvT = setTimeout(() => { hideSecrets(b); refreshBiz(id); }, 60000); refreshBiz(id);
     }).catch((er) => { bt.disabled = false; pw.value = ''; pw.focus(); if (er && er.status === 401) { ov.remove(); return; } $('#rverr', ov).textContent = (er && er.message) || 'Error'; }); };
   $('#rvgo', ov).onclick = go; pw.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });

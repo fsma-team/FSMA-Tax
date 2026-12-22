@@ -18,7 +18,7 @@ async function audit(sql, user, action, kind, rowId, before, after) {
 }
 
 // ---------- read everything ----------
-// v24.2: secrets are NOT sent any more (only has_* flags). The browser asks for them with POST /pr/reveal (password + log), see prReveal().
+// v25: admin-only; secrets are sent again (still encrypted in the DB, never to non-admins). Was: v24.2: secrets are NOT sent any more (only has_* flags). The browser asks for them with POST /pr/reveal (password + log), see prReveal().
 export async function prData() {
   const sql = db();
   const B = await sql`select * from pr_businesses where deleted_at is null order by id`;
@@ -34,13 +34,13 @@ export async function prData() {
   const [price] = await sql`select value from settings where key = 'pr_price'`;
   const by = new Map();
   const biz = B.map((b) => {
-    const o = { id: b.id, name: b.name, type: b.type, ein: b.ein, sos: b.sos, addr: b.addr, phone: b.phone, email: b.email, owner: b.owner, ssn: '', has_ssn: !!b.ssn_enc,
+    const o = { id: b.id, name: b.name, type: b.type, ein: b.ein, sos: b.sos, addr: b.addr, phone: b.phone, email: b.email, owner: b.owner, ssn: dec(b.ssn_enc), has_ssn: !!b.ssn_enc,
       formed: b.formed || '', si_due: b.si_due || '', status: b.status, links: b.links || [], payroll: null, rep: {}, formation: null, fees: {}, notes: [], pnote: '' };
     by.set(b.id, o); return o;
   });
   for (const p of P) { const o = by.get(p.business_id); if (!o) continue;
     o.payroll = { active: p.active, period: p.period, fee: n2(p.fee), fee_txt: p.fee_txt, start: p.start_txt, irs: p.irs, edd: p.edd, eddno: p.eddno,
-      pin: '', pw: '', routing: '', account: '', has_pin: !!p.pin_enc, has_pw: !!p.pw_enc, has_routing: !!p.routing_enc, has_account: !!p.account_enc, has_bank: !!(p.routing_enc || p.account_enc), pw_note: p.pw_note };
+      pin: dec(p.pin_enc), pw: dec(p.pw_enc), routing: dec(p.routing_enc), account: dec(p.account_enc), has_pin: !!p.pin_enc, has_pw: !!p.pw_enc, has_routing: !!p.routing_enc, has_account: !!p.account_enc, has_bank: !!(p.routing_enc || p.account_enc), pw_note: p.pw_note };
     o.pnote = p.note || '';
   }
   for (const k of T) { const o = by.get(k.business_id); if (!o) continue;

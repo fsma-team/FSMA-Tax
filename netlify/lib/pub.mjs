@@ -1,6 +1,7 @@
 // v24: the customer page (no login): tax.fsma.team/b/<code>.
 // The code in the link is the only key, so everything here touches that ONE appointment and nothing else.
 import { db, HttpError, todayLA, s } from './core.mjs';
+import { syncFolder } from './uploads.mjs'; // v25
 import { smsCfg, fmtDayLong, fmtHour, linkData, toE164, fmtPhone } from './sms.mjs';
 
 export const SERVICES = { health: 'Obamacare & Medicare', business: 'Business services', life: 'Life insurance', loan: 'Home loan' };
@@ -105,6 +106,7 @@ export async function publicAction(token, action, body, { getSettings, linkUpser
     if (!samePhone) await change(sql, token, 'phone', nb, fmtPhone(b.phone), phoneNew);
     if (email !== b.email) await change(sql, token, 'email', nb, b.email || '—', email || '—');
     await linkUpsert(sql, nb, l.status);
+    await syncFolder(sql, nb); // v25
     return publicView(token, getSettings);
   }
 

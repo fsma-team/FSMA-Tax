@@ -1,5 +1,6 @@
 # First Source Tax (tax.fsma.team)
 
+v25: xem `addendum-v25.md` (khách gửi giấy tờ qua Dropbox; chạy `sql/19-v25.sql` TRƯỚC khi deploy).
 v24.2: xem `addendum-v24.2.md` (bản vá bảo mật: mã hóa payroll, Show hỏi mật khẩu, mật khẩu tạm ngẫu nhiên, giới hạn đăng nhập theo IP, backup mã hóa). **Chạy `sql/18-v24.2.sql` TRƯỚC khi deploy.**
 v20: xem `addendum-v20.md` (4 theme mới, tab **Payroll & Service** cho Admin, Tools, News tự cập nhật, Records/Accounting mới). Chạy `sql/10-v20.sql` rồi file dữ liệu `11-v20-payroll-data.sql` (gửi riêng, không để trên GitHub).
 v18: xem `addendum-v18.md` (bỏ Chat, giao diện đám mây, Appt phone theo ngày, hình đại diện tab, Admin không bị khóa).

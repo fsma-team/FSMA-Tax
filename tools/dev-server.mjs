@@ -16,7 +16,7 @@ http.createServer(async (req, res) => {
     res.writeHead(r.status, h); res.end(Buffer.from(await r.arrayBuffer()));
     return;
   }
-  let p = path.join(root, /^\/b\//.test(req.url) ? 'book.html' : decodeURIComponent(req.url.split('?')[0]));
+  let p = path.join(root, /^\/b\//.test(req.url) ? 'book.html' : /^\/u\//.test(req.url) ? 'upload.html' : decodeURIComponent(req.url.split('?')[0]));
   if (!p.startsWith(root)) { res.writeHead(403); return res.end(); }
   if (fs.existsSync(p) && fs.statSync(p).isDirectory()) p = path.join(p, 'index.html');
   if (!fs.existsSync(p)) { res.writeHead(404); return res.end('not found'); }

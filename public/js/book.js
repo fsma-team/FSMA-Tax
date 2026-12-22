@@ -11,7 +11,8 @@
     cal: icon('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M12 13v4M10 15h4"/>'),
     pin: icon('<path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>'),
     move: icon('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M9 15h6M13 13l2 2-2 2"/>'),
-    x: icon('<circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/>')
+    x: icon('<circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/>'),
+    up: icon('<path d="M12 16V5M7.5 9.5L12 5l4.5 4.5M5 19h14"/>') // v25
   };
   var SVC = [['health', 'Obamacare & Medicare', 'Compare health plans and see what you may qualify for.'],
     ['business', 'Business services', 'Payroll, bookkeeping, sales tax. Open or close an LLC or C-Corp.'],
@@ -56,7 +57,7 @@
       '<div class="lab">Date</div><div class="val' + (cx ? ' cx' : '') + '">' + esc(D.date) + ' at ' + esc(D.time) + ' PT</div><div class="lab">Name</div><div class="val">' + esc(D.name) + '</div>' +
       (D.customerPhone ? '<div class="lab">Phone</div><div class="val">' + esc(D.customerPhone) + '</div>' : '') + (D.customerEmail ? '<div class="lab">Email</div><div class="val">' + esc(D.customerEmail) + '</div>' : '');
     if (saved) h += '<div class="rule"></div><div class="ok" role="status">' + esc(saved) + '</div>';
-    if (D.phase === 'upcoming') h += '<div class="rule"></div>' + row('edit', I.edit, 'Edit details') + panels('edit') + row('cal', I.cal, 'Add to calendar') + panels('cal') + row('dir', I.pin, 'Get directions') + panels('dir') + row('move', I.move, 'Reschedule') + panels('move') + row('cancel', I.x, 'Cancel booking', true) + panels('cancel');
+    if (D.phase === 'upcoming') h += '<div class="rule"></div><a class="row" href="/u/' + esc(token) + '">' + I.up + 'Upload documents</a>' + row('edit', I.edit, 'Edit details') + panels('edit') + row('cal', I.cal, 'Add to calendar') + panels('cal') + row('dir', I.pin, 'Get directions') + panels('dir') + row('move', I.move, 'Reschedule') + panels('move') + row('cancel', I.x, 'Cancel booking', true) + panels('cancel');
     if (cx) h += '<div class="rule"></div><p class="center">To book a new time, please call our office.</p>' + call();
     h += '</section>';
     if (after) h += '<section class="card center"><h2>We value your feedback</h2><p class="muted">Please take a moment to share your experience with our team.</p><a class="btn pri" href="' + esc(D.review) + '" target="_blank" rel="noopener">Leave a Google review</a></section>';

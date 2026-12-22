@@ -1,0 +1,87 @@
+/* ===== v25: documents (Dropbox), compact booking pop-up, Document Uploads tab, Send upload link ===== */
+/* sub-tabs: calendars (Office / Daniel / Peter) are one group, the lists (Work Schedule ...) another */
+.sub-tabs [data-sub="Work Schedule"]{margin-left:14px;border-left:1px solid #cfd6df;padding-left:14px}
+.sub-tabs [data-sub="Work Schedule"],.sub-tabs [data-sub="Changes"],.sub-tabs [data-sub="Called"],.sub-tabs [data-sub="Uploads"]{border-top:0;border-right:0;border-bottom:2px solid transparent;border-radius:0;background:transparent}
+.sub-tabs [data-sub="Work Schedule"].on,.sub-tabs [data-sub="Changes"].on,.sub-tabs [data-sub="Called"].on,.sub-tabs [data-sub="Uploads"].on{color:var(--link,#1a5fb4);font-weight:600;border-bottom-color:var(--link,#1a5fb4);background:transparent}
+.n25{background:#1a5fb4;color:#fff;border-radius:9px;font-size:11px;padding:0 6px;margin-left:5px}
+.upb25{position:absolute;right:4px;top:3px;display:inline-flex;align-items:center;gap:2px;height:17px;padding:0 6px 0 4px;border-radius:9px;background:#1a5fb4;color:#fff;font-size:11px;font-weight:700;z-index:3;pointer-events:none}
+.upb25 svg{width:11px;height:11px}
+td.bk{position:relative}
+.pbk{position:relative}
+.cp25{position:fixed;left:-999px;top:0;opacity:0}
+
+/* booking pop-up */
+.bk25 *{box-sizing:border-box}
+.modal .box.bk25{width:500px;padding:18px 20px}
+.bk25 h3{font-size:17px;margin:0 0 2px}.bk25 .sub2{color:#6b7684;font-size:13px;margin-bottom:9px}
+.bk25 .k{font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#7b8794}
+.bk25 input[type=text],.bk25 input[type=tel],.bk25 input[type=email],.bk25 input[type=number],.bk25 select,.bk25 textarea{width:100%;padding:6px 9px;border:1px solid #d5dbe3;border-radius:6px;background:#fff;font-size:14px;font-family:inherit}
+.bk25 input:focus,.bk25 textarea:focus,.bk25 select:focus{outline:2px solid #428bca33;border-color:#428bca}
+.bk25 label.l{display:block;font-size:12px;color:#6b7684;margin:0 0 3px;font-weight:600}
+.bk25 .gB{display:grid;grid-template-columns:repeat(12,1fr);gap:8px 10px}
+.bk25 .gB .a{grid-column:span 5}.bk25 .gB .b{grid-column:span 4}.bk25 .gB .c{grid-column:span 3}.bk25 .gB .d{grid-column:span 4}.bk25 .gB .e{grid-column:span 8}.bk25 .gB .f12{grid-column:span 12}
+.bk25 .chks{display:flex;gap:18px;flex-wrap:wrap;margin-top:8px}
+.bk25 .chks label{display:flex;gap:7px;align-items:center;font-size:13.5px}.bk25 .chks input{width:auto}
+.bk25 .pchg{display:none;background:#fff8d6;border:1px solid #ecdc92;border-radius:6px;padding:6px 9px;font-size:13px;margin-top:8px;align-items:center;gap:8px;flex-wrap:wrap}.bk25 .pchg.on{display:flex}
+.bk25 .sec{margin-top:11px}
+.bk25 .dcard25{border:1px solid #dbe3ee;background:#f7faff;border-radius:10px;padding:11px 12px}
+.bk25 .dh25{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bk25 .dh25 svg{width:16px;height:16px;color:#1a5fb4}.bk25 .dh25 b{font-size:15px}.bk25 .mut{color:#7b8794;font-size:12.5px}
+.bk25 .nbox25{margin-top:9px;background:#fff;border:1px solid #e6e1c8;border-left:3px solid #e0b400;border-radius:6px;padding:7px 10px;font-size:13.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.bk25 .nbox25 .k{display:block;margin-bottom:2px;color:#8a6d00}
+.bk25 .fnb25{margin-top:9px;font-size:14px;color:#1a5fb4;font-weight:700;overflow-wrap:anywhere}.bk25 .fnb25 .k{margin-right:6px}
+.bk25 .emrow25{display:flex;gap:6px;margin-top:9px}.bk25 .emrow25 input{flex:1;min-width:0}
+.bk25 .emrow25 .btn,.bk25 .btn{white-space:nowrap}
+.bk25 .empanel25{display:none;margin-top:9px;border-top:1px dashed #cfd8e3;padding-top:9px}.bk25 .empanel25.on{display:block}
+.bk25 .empanel25 .rowc{display:flex;gap:6px;align-items:center;margin-bottom:6px}.bk25 .empanel25 .rowc input{flex:1}
+.bk25 .empanel25 textarea{min-height:130px;line-height:1.45;resize:vertical}
+.bk25 .thead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.bk25 .hist{display:grid;grid-template-columns:42px 128px 42px 1fr;column-gap:14px;row-gap:3px;font-size:13px;color:#33404f}
+.bk25 .hist .dt{color:#7b8794}.bk25 .hist .bad{color:#b52b27}
+.bk25 .again{display:none;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center}.bk25 .again.on{display:flex}
+.bk25 .btn.pri.sm{font-weight:600}
+.bk25 .stk{position:sticky;bottom:-18px;background:var(--panel,#fff);padding:12px 0 2px;margin-top:6px}
+.bk25 .err{color:#b52b27;font-size:13px;margin-top:6px}
+
+/* Document Uploads tab */
+.up25 .h25{font-size:15px;font-weight:700;margin:6px 0 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.up25 .h25 .n{background:#1a5fb4;color:#fff;border-radius:9px;font-size:11.5px;padding:0 7px}.up25 .h25 .n.g{background:#999}
+.up25 .h25 small{font-weight:400;color:#7b8794;font-size:12.5px}
+.up25 .bar25{display:flex;margin-bottom:12px}.up25 .bar25 .sp{flex:1}
+.t25{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--panel,#fff)}
+.t25 th{background:#f5f7fa;text-align:left;padding:7px 10px;border-bottom:1px solid #dcdcdc;font-weight:600;font-size:12.5px;color:#666}
+.t25 td{padding:8px 10px;border-bottom:1px solid #ececec;vertical-align:top}
+.t25 .num{text-align:right}.t25 .src{color:#666}.t25 .nt{max-width:300px;color:#47525f;white-space:pre-wrap;overflow-wrap:anywhere}
+.t25 .newm{color:#d9480f;font-weight:700;font-size:11px;margin-left:6px;letter-spacing:.3px}
+.t25 td.act{white-space:nowrap;text-align:right}.t25 td.act .btn{margin-left:4px}
+.pager25{display:flex;align-items:center;gap:8px;justify-content:flex-end;margin:8px 0 0;font-size:13px;color:#666}
+.pager25 .btn[disabled]{opacity:.45;cursor:default}
+.up25 .none{color:#7b8794;padding:8px 2px}
+.up25 .demo{background:#fff8d6;border:1px solid #e6d98a;border-radius:4px;padding:6px 10px;margin-bottom:10px;font-size:13px}
+
+/* Send upload link */
+.sd25 *{box-sizing:border-box}
+.modal .box.sd25{width:520px}
+.sd25 h3{margin:0 0 12px;font-size:17px}
+.sd25 .k{font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#7b8794}
+.sd25 input[type=text],.sd25 input[type=tel],.sd25 input[type=email],.sd25 textarea{width:100%;padding:6px 9px;border:1px solid #d5dbe3;border-radius:6px;background:#fff;font-size:14px;font-family:inherit}
+.sd25 label.l{display:block;font-size:12px;color:#6b7684;margin:0 0 3px;font-weight:600}
+.sd25 .g2{display:grid;grid-template-columns:1fr 1fr;gap:9px 10px}.sd25 .g2 .full{grid-column:1/-1}
+.sd25 .seg{display:flex;gap:8px;margin-top:3px}.sd25 .seg button{flex:1;border:1px solid #cfd6df;background:#fff;border-radius:8px;padding:8px;font-weight:600;cursor:pointer;font-size:14px}
+.sd25 .seg button.on{background:#1a5fb4;border-color:#1a5fb4;color:#fff}
+.sd25 .pnl{min-height:236px;margin-top:10px}
+.sd25 .msgbox{background:#fff;border:1px solid #d5dbe3;border-radius:8px;padding:8px 10px;font-size:14px;line-height:1.45}
+.sd25 .chk2{display:flex;gap:7px;align-items:center;font-size:14px;margin-top:8px}.sd25 .chk2 input{width:auto}
+.sd25 .rowc{display:flex;gap:6px;margin-bottom:6px}.sd25 .rowc input{flex:1}
+.sd25 textarea{min-height:165px;line-height:1.45;resize:vertical}
+.sd25 .pv2{background:#f4f7fb;border:1px solid #dbe3ee;border-radius:8px;padding:8px 10px;margin-top:12px}
+.sd25 .pv2 code{font:14px "Segoe UI",Arial,sans-serif;font-weight:600;color:#1a5fb4;overflow-wrap:anywhere}
+.sd25 .err{color:#b52b27;font-size:13px;margin-top:6px;min-height:18px}
+@media(max-width:760px){
+  .modal .box.bk25,.modal .box.sd25{width:100%}
+  .bk25 .gB .a{grid-column:span 12}.bk25 .gB .b{grid-column:span 8}.bk25 .gB .c{grid-column:span 4}.bk25 .gB .d{grid-column:span 5}.bk25 .gB .e{grid-column:span 7}
+  .bk25 .hist{grid-template-columns:40px 1fr}
+  .bk25 .stk{bottom:0}
+  .sub-tabs [data-sub="Work Schedule"]{margin-left:0;border-left:0;padding-left:0}
+  .t25 th:nth-child(5),.t25 td:nth-child(5),.t25 th:nth-child(6),.t25 td:nth-child(6){display:none}
+}

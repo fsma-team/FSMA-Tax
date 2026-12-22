@@ -51,7 +51,7 @@ function smsConf(){var v=S.sms||{},o={on:!!v.on,from:v.from||"01-15",to:v.to||"0
 function smsOn(){return !!(S.sms&&S.sms.on)}
 function smsStatusLine(){var c=smsConf();return c.on?'Text cho khách: BẬT ('+c.from.replace("-","/")+' – '+c.to.replace("-","/")+')':'Text cho khách: tắt · Admin bật ở Settings &gt; Customer messages'}
 function smsToast(r,w){w=w||"Đã lưu";if(r==="sent")toast(w+" · đã text cho khách");else if(r==="demo")toast(w+" · text (demo, chưa nối Twilio)");else if(r==="queued")toast(w+" · text sẽ gửi lúc 8:00 sáng");else if(r==="failed")toast(w+" · gửi text bị lỗi (xem Settings > Customer messages)",true);else if(r==="skipped")toast(w+" · không text được: số điện thoại không đúng",true);else if(w!=="Đã lưu")toast(w)}
-var SMS_KIND={created:"Hẹn mới",updated:"Đổi hẹn",cancelled:"Hủy hẹn",reminder:"Nhắc hẹn",thanks:"Cảm ơn + review",test:"Gửi thử"};
+var SMS_KIND={created:"Hẹn mới",updated:"Đổi hẹn",cancelled:"Hủy hẹn",reminder:"Nhắc hẹn",thanks:"Cảm ơn + review",upload:"Link upload",test:"Gửi thử"};
 var SMS_ST={sent:"✓",demo:"✓ demo",queued:"chờ",sending:"đang gửi",failed:"✗ lỗi",skipped:"✗ bỏ qua"};
 function loadSmsHist(tk){api("GET","/sms/log?token="+encodeURIComponent(tk)).then(function(l){var h=$("#bsmsh");if(!h)return;
   h.innerHTML=l.length?l.map(function(x){return '<span class="'+(x.status==="failed"||x.status==="skipped"?'red':'')+'">'+(SMS_ST[x.status]||x.status)+' '+SMS_KIND[x.kind]+' '+fmtTs(x.at)+(x.error?' ('+esc(x.error)+')':'')+'</span>'}).join(" · "):'<span class="muted">Chưa gửi text nào cho hẹn này</span>'}).catch(function(){})}

@@ -10,6 +10,8 @@ import { getNews, pullFeed } from '../lib/news.mjs';
 import { SCHEMA_V20 } from '../lib/schema20.mjs';
 import { SCHEMA_V24 } from '../lib/schema24.mjs'; // v24
 import * as PUB from '../lib/pub.mjs';
+import * as UP from '../lib/uploads.mjs'; // v25
+import { SCHEMA_V25 } from '../lib/schema25.mjs'; // v25
 import * as MFA from '../lib/mfa.mjs';
 import * as TH from '../lib/throttle.mjs'; // v24.2
 import crypto from 'node:crypto';
@@ -161,7 +163,7 @@ let _schema = null;
 // v24.2 (P4): by default the server only CHECKS that the tables exist and never runs CREATE / ALTER, so DATABASE_URL can be a role without DDL rights.
 // Run sql/18-v24.2.sql (and older sql/ files) by hand in Supabase. Setting AUTO_MIGRATE=1 on Netlify brings back the old "server creates what is missing" behaviour.
 const NEED_TABLES = ['cash_locks', 'booking_links', 'sms_log', 'tab_avatars', 'home_notes', 'home_votes', 'pr_businesses', 'pr_audit', 'news_items', 'news_feeds',
-  'horoscopes', 'pr_rep_mode', 'booking_changes', 'public_hits', 'passkeys', 'backup_codes', 'mfa_tickets', 'trusted_devices', 'login_throttle'];
+  'horoscopes', 'pr_rep_mode', 'booking_changes', 'public_hits', 'passkeys', 'backup_codes', 'mfa_tickets', 'trusted_devices', 'login_throttle', 'upload_links', 'upload_files', 'upload_notes'];
 function ensureSchema() {
   if (!_schema) _schema = (async () => {
     const sql = db();
@@ -180,11 +182,11 @@ function ensureSchema() {
       await sql.unsafe(`create table if not exists horoscopes (sign text not null, day date not null, text text not null default '', url text, fetched_at timestamptz not null default now(), primary key (sign, day)); alter table horoscopes enable row level security;`);
       await sql.unsafe(`create table if not exists pr_rep_mode (business_id int not null references pr_businesses(id) on delete cascade, year int not null,
         q smallint not null check (q between 1 and 4), mode char(1) not null check (mode in ('M','Q')), primary key (business_id, year, q)); alter table pr_rep_mode enable row level security;`);
-      await sql.unsafe(SCHEMA_V24); await sql.unsafe(SCHEMA_V242);
+      await sql.unsafe(SCHEMA_V24); await sql.unsafe(SCHEMA_V242); await sql.unsafe(SCHEMA_V25);
       return;
     }
     console.error('schema: missing ' + miss.join(', '));
-    throw new HttpError(503, 'Database chưa cập nhật (thiếu: ' + miss.slice(0, 4).join(', ') + (miss.length > 4 ? '…' : '') + '). Chạy sql/18-v24.2.sql trong Supabase SQL Editor rồi tải lại trang.');
+    throw new HttpError(503, 'Database chưa cập nhật (thiếu: ' + miss.slice(0, 4).join(', ') + (miss.length > 4 ? '…' : '') + '). Chạy sql/19-v25.sql (và các file cũ nếu chưa chạy) trong Supabase SQL Editor rồi tải lại trang.');
   })().catch((e) => { _schema = null; throw e; });
   return _schema;
 }
@@ -619,7 +621,7 @@ async function delBlackout(user, id) {
 }
 
 // ---------- bookings ----------
-const bookOut = (b) => ({ id: Number(b.id), cal: b.cal, date: b.day, slot: b.slot, span: b.span, n: b.client, p: fmtPhone(b.phone), f: b.files, s: b.preparer, note: b.note, sms: b.sms !== false, tk: b.token || '', biz: !!b.biz, em: b.email || '' });
+const bookOut = (b) => ({ id: Number(b.id), cal: b.cal, date: b.day, slot: b.slot, span: b.span, n: b.client, p: fmtPhone(b.phone), f: b.files, s: b.preparer, note: b.note, sms: b.sms !== false, tk: b.token || '', biz: !!b.biz, em: b.email || '', up: Number(b.up || 0) }); // v25: up = files the client ever uploaded (paperclip badge)
 
 // v17: customer link + text message after a booking is saved / moved / cancelled
 async function linkUpsert(sql, b, status) {
@@ -644,10 +646,21 @@ async function bookingSms(sql, user, kind, b) {
   if (!q.due) return 'queued';
   return (await sendOne(sql, q.id)) || 'queued';
 }
+// v25: staff pressed "Resend text" (or "Text booking link to new number"): sends even if that text is switched off or out of season; quiet hours still apply
+async function forceSms(sql, user, kind, b) {
+  if (!b.token) return 'off';
+  const cfg = smsCfg(await getSettings(sql));
+  const body = fill(cfg[kind].text, { business: cfg.business, date: fmtDay(b.day), hour: fmtHour(b.slot), link: linkOf(b.token), name: shortName(b.client), preparer: b.cal !== 'Office' ? b.cal : b.preparer });
+  const q = await queueSms(sql, { token: b.token, kind, ref: 'again@' + Date.now(), phone: b.phone, body, sendAt: await sendAtFor(sql, cfg), by: user.display_name });
+  if (!q) return 'off';
+  if (q.skipped) return 'skipped';
+  if (!q.due) return 'queued';
+  return (await sendOne(sql, q.id)) || 'queued';
+}
 async function listBookings(url) {
   const from = isoDate(url.searchParams.get('from')), to = isoDate(url.searchParams.get('to'));
   if (!from || !to) throw new HttpError(400, 'from and to are required');
-  return (await db()`select * from bookings where day between ${from} and ${to} order by day, slot`).map(bookOut);
+  return (await db()`select b.*, coalesce(u.nfiles, 0) as up from bookings b left join upload_links u on u.token = b.token where b.day between ${from} and ${to} order by b.day, b.slot`).map(bookOut);
 }
 const dayKeys = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 async function saveBooking(user, body) {
@@ -710,6 +723,7 @@ async function saveBooking(user, body) {
   try {
     await linkUpsert(sql, b, prev ? (moved ? 'updated' : (await sql`select status from booking_links where token=${b.token}`)[0]?.status || 'ok') : 'ok');
     if (moved) smsRes = await bookingSms(sql, user, prev ? 'updated' : 'created', b);
+    if (prev) await UP.syncFolder(sql, b); // v25: rename the Dropbox folder when date / name / phone changed
   } catch (e) { console.error('sms', e); smsRes = 'failed'; }
   return { ...bookOut(b), smsRes };
 }
@@ -1178,6 +1192,14 @@ const routes = [
   ['POST', '/my/mfa/add', (x) => { requireAdmin(x.user); return MFA.addPasskey(x.req, x.user, x.body); }],
   ['POST', '/my/mfa/codes', async (x) => { requireAdmin(x.user); return { codes: await MFA.makeCodes(x.user.id) }; }],
   ['POST', '/users/:id/mfa-reset', (x) => { requireAdmin(x.user); return MFA.resetMfa(x.user, x.id); }],
+  ['GET', '/uploads', () => UP.listUploads()], // v25
+  ['GET', '/uploads/new', async () => ({ n: await UP.newCount() })],
+  ['GET', '/uploads/booking', (x) => UP.bookingInfo(String(x.url.searchParams.get('token') || ''))],
+  ['GET', '/uploads/link', (x) => UP.linkOf2(x.url.searchParams.get('token'))],
+  ['POST', '/uploads/email', (x) => UP.saveEmail(x.user, x.body)],
+  ['POST', '/uploads/send', (x) => UP.sendLink(x.user, x.body, getSettings)],
+  ['POST', '/uploads/resend', (x) => UP.resendLink(x.user, x.body, getSettings)],
+  ['POST', '/sms/resend', (x) => UP.resendBookingText(x.user, x.body, { forceSms })],
   ['GET', '/bookings', (x) => listBookings(x.url)],
   ['POST', '/bookings/save', (x) => saveBooking(x.user, x.body)],
   ['DELETE', '/bookings', (x) => deleteBooking(x.user, x.url)],
@@ -1257,6 +1279,13 @@ export default async function handler(req, context) {
       if (req.method === 'GET' && !pm[2]) return json(await PUB.publicView(pm[1], getSettings), 200, robots);
       if (req.method === 'GET' && pm[2] === 'ics') return await PUB.publicIcs(pm[1], getSettings);
       if (req.method === 'POST' && pm[2] && pm[2] !== 'ics') return json(await PUB.publicAction(pm[1], pm[2], await req.json().catch(() => ({})), { getSettings, linkUpsert, bookingSms }), 200, robots);
+      throw new HttpError(404, 'Not found');
+    }
+    const um = path.match(/^\/public\/u\/([^/]+)(?:\/(start|done|note|sink))?$/); // v25: client document upload page
+    if (um) {
+      const robots = { 'x-robots-tag': 'noindex' };
+      if (req.method === 'GET' && !um[2]) return json(await UP.publicView(um[1], getSettings), 200, robots);
+      if (req.method === 'POST' && um[2]) return json(await UP.publicAction(um[1], um[2], um[2] === 'sink' ? {} : await req.json().catch(() => ({})), { getSettings }), 200, robots);
       throw new HttpError(404, 'Not found');
     }
     if (/^\/mfa\/(options|register|verify|backup)$/.test(path) && req.method === 'POST') return await MFA.mfaPublic(req, path, await req.json().catch(() => ({}))); // v24
