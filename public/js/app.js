@@ -579,7 +579,7 @@ function refreshWeek(wk){wk=wk||S.weekStart;var me=_wkReq[wk]=(_wkReq[wk]||0)+1;
   }).catch(function(){})}
 /* load this week, then the weeks around it so ‹ › open instantly */
 function ensureWeeks(){var wk=S.weekStart;
-  (S.bkWeeks[wk]?Promise.resolve():refreshWeek(wk)).then(function(){[addDays(wk,7),addDays(wk,-7)].forEach(function(w){if(!S.bkWeeks[w])refreshWeek(w)})})}
+  (S.bkWeeks[wk]?Promise.resolve():refreshWeek(wk)).then(function(){[addDays(wk,7),addDays(wk,-7)].forEach(function(w){if(!S.bkWeeks[w]&&!(S._pf&&S._pf[w]>Date.now()-8000)){(S._pf=S._pf||{})[w]=Date.now();refreshWeek(w)}})})}
 function reloadWeek(){return refreshWeek()}
 /* optimistic: show the change now, save in the background, re-sync on error */
 function localMove(ok,nk,nb){if(ok&&ok!==nk)delete S.bookings[ok];S.bookings[nk]=nb;renderKeep()}

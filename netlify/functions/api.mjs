@@ -168,9 +168,10 @@ const NEED_TABLES = ['cash_locks', 'booking_links', 'sms_log', 'tab_avatars', 'h
 function ensureSchema() {
   if (!_schema) _schema = (async () => {
     const sql = db();
-    const cols = await sql`select table_name, column_name from information_schema.columns
-      where table_schema = current_schema() and table_name in ('bookings','staff_tabs','users','pay_rows')`;
-    const tabs = await sql`select table_name from information_schema.tables where table_schema = current_schema()`;
+    const [cols, tabs] = await Promise.all([ // v25.2: both checks at once
+      sql`select table_name, column_name from information_schema.columns
+      where table_schema = current_schema() and table_name in ('bookings','staff_tabs','users','pay_rows')`,
+      sql`select table_name from information_schema.tables where table_schema = current_schema()`]);
     const has = (t, c) => cols.some((r) => r.table_name === t && r.column_name === c);
     const hasT = (t) => tabs.some((r) => r.table_name === t);
     const miss = NEED_TABLES.filter((t) => !hasT(t));
@@ -679,6 +680,7 @@ async function saveBooking(user, body) {
   const old = body.old && body.old.cal ? { cal: body.old.cal, day: isoDate(body.old.day), slot: String(body.old.slot) } : null;
   let prev = null;
   const saved = await sql.begin(async (t) => {
+    await t`select pg_advisory_xact_lock(hashtext(${'bk|' + cal + '|' + day}))`; // v25.2: two people saving the same day at the same moment wait for each other, so the 2nd one sees the slot taken
     const st = await getSettings(t);
     const c = st.cal?.[cal];
     if (!c) throw new HttpError(400, 'Calendar is not set up');
@@ -1131,15 +1133,17 @@ async function phoneBookings(url) {
 // ---------- boot ----------
 async function boot(user) {
   const sql = db();
-  // one query at a time (see backup)
-  const tabs = await sql`select * from staff_tabs where deleted_at is null order by sort, id`;
-  const settings = await getSettings(sql);
-  const blackouts = await sql`select * from blackouts order by day`;
-  const sched = await getSched(sql);
-  const fees = await getFees(sql);
-  const rowsRes = await listRows(new URL('http://x/rows'));
-  const users = user.role === 'admin' ? await listUsers() : [];
-  const home = await homeData(user, true).catch((e) => { console.error('home', e); return null; });
+  // v25.2: the independent lookups run together (they used to wait for each other: ~10 database round trips one after another = slow first screen)
+  const [tabs, settings, blackouts, sched, fees, rowsRes, users, home] = await Promise.all([
+    sql`select * from staff_tabs where deleted_at is null order by sort, id`,
+    getSettings(sql),
+    sql`select * from blackouts order by day`,
+    getSched(sql),
+    getFees(sql),
+    listRows(new URL('http://x/rows')),
+    user.role === 'admin' ? listUsers() : Promise.resolve([]),
+    homeData(user, true).catch((e) => { console.error('home', e); return null; }),
+  ]);
   return {
     home,
     me: meOut(user),
@@ -1275,6 +1279,7 @@ export default async function handler(req, context) {
     await ensureSchema();
     if (path === '/login' && req.method === 'POST') return await login(req, ip);
     if (path === '/health' && req.method === 'GET') return await health();
+    if (path === '/warm' && req.method === 'GET') { await db()`select 1`; return json({ ok: true }); } // v25.2: the page calls this on load so the server + database connection are awake before the first real request
     const pm = path.match(/^\/public\/b\/([^/]+)(?:\/(ics|edit|cancel|callback))?$/); // v24
     if (pm) {
       const robots = { 'x-robots-tag': 'noindex' };

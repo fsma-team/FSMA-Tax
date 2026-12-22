@@ -68,15 +68,14 @@
   }
   function calledPage() {
     var list = S.chg.called;
-    return head('Called back') + (list.length ? '<div class="wrap"><table class="t2 chg24t called241"><tr><th>Called at</th><th>Client</th><th>Phone</th><th>Service</th><th>Requested</th><th>Called by</th><th></th></tr>' + list.map(function (r) {
+    return head('Called Request') + (list.length ? '<div class="wrap"><table class="t2 chg24t called241"><tr><th>Called at</th><th>Client</th><th>Phone</th><th>Service</th><th>Requested</th><th>Called by</th><th></th></tr>' + list.map(function (r) {
       return '<tr><td class="w">' + shortTs(r.seen_at) + '</td><td><b>' + esc(r.now_client || r.client) + '</b></td><td class="w">' + esc(r.now_phone) + '</td><td>' + esc(r.after) + '</td><td class="muted w" data-l="Requested">' + shortTs(r.at) + '</td><td data-l="Called by"><b>' + esc(r.seen_by || '') + '</b></td><td class="act24"><button data-uncall="' + r.id + '">UNDO</button></td></tr>';
     }).join('') + '</table></div>' : none('Nothing yet.'));
   }
 
   var OWN = { Changes: changesPage, Called: calledPage };
   var tabBtns = function () {
-    return '<button class="btn' + (S.apptSub === 'Changes' ? ' on' : '') + '" data-sub="Changes">Appointment changes' + (S.chg.unseen ? ' (' + S.chg.unseen + ')' : '') + '</button>' +
-      '<button class="btn' + (S.apptSub === 'Called' ? ' on' : '') + '" data-sub="Called">Called back</button>';
+    return '<button class="btn' + (S.apptSub === 'Called' ? ' on' : '') + '" data-sub="Called">Called Request</button>'; // v25.2: "Appointment changes" tab removed
   };
   var officeDot = function (h) { return S.chg.calls.length ? h.replace(/(data-sub="Office">Office)(<\/button>)/, '$1' + DOT + '$2') : h; };
   var SUBS = ['Office', 'Daniel', 'Peter', 'Work Schedule'];
@@ -93,8 +92,7 @@
   };
   var _ph = phoneAppt;
   phoneAppt = function () {
-    var btns = '<button class="' + (S.apptSub === 'Changes' ? 'on' : '') + '" data-sub="Changes">Changes' + (S.chg.unseen ? ' (' + S.chg.unseen + ')' : '') + '</button>' +
-      '<button class="' + (S.apptSub === 'Called' ? 'on' : '') + '" data-sub="Called">Called</button>';
+    var btns = '<button class="' + (S.apptSub === 'Called' ? 'on' : '') + '" data-sub="Called">Called Request</button>';
     if (OWN[S.apptSub]) return officeDot('<div class="pat"><div class="phtabs">' + CALS.map(function (n) { return '<button data-sub="' + n + '">' + n + '</button>'; }).join('') + btns + '</div></div>') + OWN[S.apptSub]();
     var h = _ph().replace(/(data-sub="Peter">Peter<\/button>)/, '$1' + btns);
     return officeDot(h) + (CALS.indexOf(S.apptSub) >= 0 ? under(S.apptSub) : '');

@@ -62,19 +62,19 @@
     if (S.apptSub === 'Uploads') {
       if (!S.up.history) load(true);
       var btns = ['Office', 'Daniel', 'Peter', 'Work Schedule'].map(function (n) { return '<button class="btn" data-sub="' + n + '">' + n + '</button>'; }).join('') +
-        '<button class="btn" data-sub="Changes">Appointment changes' + (S.chg && S.chg.unseen ? ' (' + S.chg.unseen + ')' : '') + '</button><button class="btn" data-sub="Called">Called back</button>' + upBtn();
+        '<button class="btn" data-sub="Called">Called Request</button>' + upBtn();
       return '<div class="appt21 apx apv-4 pst-1"><div class="appt19"><div class="page-head ah21"><div><h1>Appointment</h1></div></div><div class="sub-tabs abar21">' + btns + '</div>' + uploadsPage() + '</div></div>';
     }
-    return _pa().replace(/(data-sub="Called">Called back<\/button>)/, '$1' + upBtn());
+    return _pa().replace(/(data-sub="Called">Called Request<\/button>)/, '$1' + upBtn());
   };
   var _ph = phoneAppt;
   phoneAppt = function () {
     if (S.apptSub === 'Uploads') {
       if (!S.up.history) load(true);
       return '<div class="pat"><div class="phtabs">' + ['Office', 'Daniel', 'Peter'].map(function (n) { return '<button data-sub="' + n + '">' + n + '</button>'; }).join('') +
-        '<button data-sub="Changes">Changes</button><button data-sub="Called">Called</button>' + upBtn('on') + '</div></div>' + uploadsPage();
+        '<button data-sub="Called">Called Request</button>' + upBtn('on') + '</div></div>' + uploadsPage();
     }
-    return _ph().replace(/(data-sub="Called">Called<\/button>)/, '$1' + upBtn(''));
+    return _ph().replace(/(data-sub="Called">Called Request<\/button>)/, '$1' + upBtn(''));
   };
   var _bp = bindPhoneAppt;
   bindPhoneAppt = function () {
@@ -108,15 +108,15 @@
 
   // ---------- Send upload link (client with no appointment) ----------
   function openSend() {
-    var m = $('#modalHost'), tok = '', sig = '', via = 'email';
+    var m = $('#modalHost'), tok = '', sig = '', via = 'text';
     var today = md2(new Date());
     m.innerHTML = '<div class="modal"><div class="box sd25"><h3>Send upload link</h3>' +
       '<div class="g2"><div class="full"><label class="l">Client name *</label><input type="text" id="sdn" autocomplete="off"></div>' +
       '<div><label class="l">Phone *</label><input type="tel" id="sdp" placeholder="714-000-0000"></div><div><label class="l">Email</label><input type="email" id="sde"></div></div>' +
-      '<div class="sec"><label class="l">Send by</label><div class="seg"><button type="button" id="sdt">Text</button><button type="button" id="sdm">Email</button></div></div>' +
-      '<div class="pnl" id="sdtp" hidden><div class="msgbox" id="sdmsg"></div><label class="chk2"><input type="checkbox" id="sdc" checked> Client agreed to receive texts</label><div class="btnrow25"><button class="btn pri" id="sdsend">Send text</button></div></div>' +
+      '<div class="sendby"><span class="k">Send by</span><label><input type="checkbox" id="sdt" checked> Text</label><label><input type="checkbox" id="sdm"> Email</label></div>' +
+      '<div class="pnl" id="sdtp"><label class="chk2"><input type="checkbox" id="sdc" checked> Client agreed to receive texts</label></div>' +
       '<div class="pnl" id="sdep" hidden><div class="rowc"><input type="text" id="sdsub"><button class="btn sm" id="sdcs">Copy subject</button></div><textarea id="sdbody"></textarea><div class="btnrow25"><button class="btn pri sm" id="sdcb">Copy message</button></div></div>' +
-      '<div class="pv2"><span class="k">Folder Name</span><br><code id="sdfn"></code></div><div class="err" id="sderr"></div><div class="row-end"><button class="btn" id="sdx">Close</button></div></div></div>';
+      '<div class="pv2"><span class="k">Folder Name</span> <code id="sdfn"></code></div><div class="err" id="sderr"></div><div class="row-end"><button class="btn" id="sdx">Close</button><button class="btn pri" id="sdsend">Send text</button></div></div></div>';
     var G = function (i) { return document.getElementById(i); };
     G('sdn').focus();
     var name = function () { return titleCase(G('sdn').value.trim()); };
@@ -134,17 +134,17 @@
       return api('POST', '/uploads/send', { token: tok || undefined, client: name(), phone: phone(), email: G('sde').value.trim(), via: 'email' }).then(function (r) { tok = r.token; sig = s2; fillEmail(); load(true); return true; })
         .catch(function (er) { G('sderr').textContent = er.message || 'Error'; return false; });
     }
-    function pick(c) {
-      via = c; G('sdt').classList.toggle('on', c === 't'); G('sdm').classList.toggle('on', c === 'e');
-      G('sdtp').hidden = c !== 't'; G('sdep').hidden = c !== 'e';
-      if (c === 't') G('sdmsg').textContent = 'Upload your tax documents (PDF or scanned) here: ' + (tok ? location.origin + '/u/' + tok : '[link]') + '. Do not text SSN or bank/card numbers. Reply STOP to opt out.';
-      if (c === 'e') ensure().then(function (ok) { if (ok) fillEmail(); });
+    // v25.2: two tick boxes instead of two tabs. Text = just a consent tick + Send text (no preview). Email = editable template to copy.
+    function pick() {
+      var t = G('sdt').checked, e = G('sdm').checked;
+      G('sdtp').hidden = !t; G('sdep').hidden = !e; G('sdsend').hidden = !t; via = e ? 'email' : 'text';
+      if (e) ensure().then(function (ok) { if (ok) fillEmail(); });
     }
     ['sdn', 'sdp', 'sde'].forEach(function (i) { G(i).oninput = function () { fn(); }; });
-    G('sdp').onblur = function () { var d = phone(); if (d.length === 10) this.value = '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6); if (via === 'e') ensure(); };
-    G('sdn').onblur = function () { if (via === 'e') ensure(); };
-    G('sde').onblur = function () { if (via === 'e') ensure(); };
-    G('sdt').onclick = function () { pick('t'); }; G('sdm').onclick = function () { pick('e'); };
+    G('sdp').onblur = function () { var d = phone(); if (d.length === 10) this.value = '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6); if (G('sdm').checked) ensure(); };
+    G('sdn').onblur = function () { if (G('sdm').checked) ensure(); };
+    G('sde').onblur = function () { if (G('sdm').checked) ensure(); };
+    G('sdt').onchange = pick; G('sdm').onchange = pick;
     G('sdcs').onclick = function () { copyText(G('sdsub').value); this.textContent = 'Copied ✓'; var b = this; setTimeout(function () { b.textContent = 'Copy subject'; }, 2000); };
     G('sdcb').onclick = function () { copyText(G('sdbody').value); this.textContent = 'Copied ✓'; var b = this; setTimeout(function () { b.textContent = 'Copy message'; }, 2000); };
     G('sdsend').onclick = function () {
@@ -155,8 +155,7 @@
         .catch(function (er) { b.disabled = false; G('sderr').textContent = er.message || 'Error'; });
     };
     G('sdx').onclick = function () { m.innerHTML = ''; load(true); };
-    fn(); pick('e'); G('sdep').hidden = true; via = 'email'; // start on Email, but only create the link once name + phone are typed
-    G('sdt').classList.remove('on'); G('sdm').classList.add('on'); G('sdep').hidden = false;
+    fn(); pick();
   }
 
   // ---------- booking pop-up (compact): name / phone / files, Documents, Texts ----------
@@ -164,7 +163,7 @@
   openBooking = function (k, p) {
     var ex = !!S.bookings[k], b = S.bookings[k] || { n: '', p: '', f: 1, s: '', note: '', span: 1 }, m = $('#modalHost'), off = p[0] === 'Office', dupOk = false, dupFor = '', textAfter = false;
     var digits = function (v) { return String(v || '').replace(/\D/g, '').slice(-10); };
-    var head = ex ? '<h3>' + esc(b.n) + '</h3><div class="sub2">' + p[0] + ' · ' + mdy(p[1]) + ' · ' + p[2] + '<span id="bby"></span></div>' : '<h3>' + p[0] + ' · ' + mdy(p[1]) + ' · ' + p[2] + '</h3><div class="sub2">New appointment</div>';
+    var head = ex ? '<h3>' + esc(b.n) + '</h3><div class="sub2"><span id="bby"></span></div>' : '<h3>New appointment</h3>'; // v25.2: the cell was just clicked, so no calendar / date / time here
     m.innerHTML = '<div class="modal"><div class="box bk25">' + head +
       '<div class="gB"><div class="a"><label class="l">Client name *</label><input type="text" id="bn" value="' + esc(b.n) + '"></div>' +
       '<div class="b"><label class="l">Phone *</label><input type="tel" id="bp" value="' + esc(b.p) + '" placeholder="714-000-0000"></div>' +
@@ -220,7 +219,7 @@
 
     // Email upload link: its own block (not part of the Documents card), drawn at once so nothing jumps
     $('#bemail').innerHTML = '<div class="emrow25"><input type="email" id="bem" placeholder="Client email" value="' + esc(b.em || '') + '"><button type="button" class="btn" id="bemb">Email upload link</button></div>' +
-      '<div class="empanel25" id="bemp"><div class="rowc"><input type="text" id="bsub"><button type="button" class="btn sm" id="bcs">Copy subject</button></div><textarea id="bbody"></textarea><div class="rowc"><button type="button" class="btn sm pri" id="bcb">Copy message</button><span class="mut">Email saved to this booking ✓</span></div></div>';
+      '<div class="empanel25" id="bemp"><div class="rowc"><input type="text" id="bsub"><button type="button" class="btn sm" id="bcs">Copy subject</button></div><textarea id="bbody"></textarea><div class="rowc"><button type="button" class="btn sm pri" id="bcb">Copy message</button></div></div>';
     $('#bemb').onclick = function () {
       var v = $('#bem').value.trim();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) { toast('Type the client\'s email first', true); $('#bem').focus(); return; }
@@ -230,12 +229,12 @@
     $('#bcb').onclick = function () { copyText($('#bbody').value); var t = this; t.textContent = 'Copied ✓'; setTimeout(function () { t.textContent = 'Copy message'; }, 2000); };
 
     // Documents card: a placeholder of the same height shows at once (the count comes from the week list), the details fill in when the server answers
-    $('#bdocs').innerHTML = '<div class="dcard25"><div class="dh25">' + CLIP + '<b>' + (b.up ? b.up + ' file' + (b.up > 1 ? 's' : '') : 'Documents') + '</b><span class="mut">loading…</span></div></div>';
+    $('#bdocs').innerHTML = '<div class="dcard25"><div class="dh25">' + CLIP + '<b>' + (b.up ? b.up + ' file' + (b.up > 1 ? 's' : '') : 'Documents') + '</b></div></div>';
     api('GET', '/uploads/booking?token=' + encodeURIComponent(b.tk)).then(function (d) {
       var box = $('#bdocs'); if (!box) return;
       var mdp = function (ts) { return md2(ts); };
-      box.innerHTML = '<div class="dcard25"><div class="dh25">' + CLIP + '<b>' + (d.nfiles ? d.nfiles + ' file' + (d.nfiles > 1 ? 's' : '') : 'No files yet') + '</b><span class="mut">' + (d.last ? 'uploaded ' + shortTs(d.last) + ' · ' : '') + (d.until ? (d.expired ? 'Link expired ' : 'Link active until ') + mdp(d.until) : '') + '</span></div>' +
-        (d.note ? '<div class="nbox25"><span class="k">Note from client</span>' + esc(d.note) + '</div>' : '') +
+      box.innerHTML = '<div class="dcard25"><div class="dh25">' + CLIP + '<b>' + (d.nfiles ? d.nfiles + ' file' + (d.nfiles > 1 ? 's' : '') : 'No files yet') + '</b><span class="mut">' + (d.last ? 'uploaded ' + mdp(d.last) : '') + (d.expired ? ' · link expired' : '') + '</span></div>' +
+        (d.note ? '<div class="nline25"><span class="k">Note from client:</span> ' + esc(d.note) + '</div>' : '') +
         (d.folder ? '<div class="fnb25"><span class="k">Folder</span>' + esc(d.folder) + '</div>' : '') + '</div>';
       var em = $('#bem'); if (em && !em.value && d.email) em.value = d.email;
     }).catch(function () { var m2 = $('#bdocs .mut'); if (m2) m2.textContent = ''; });
@@ -255,9 +254,20 @@
     // who booked + what the client changed (from v24)
     api('GET', '/changes/history?token=' + encodeURIComponent(b.tk)).then(function (d) {
       var ACT = { cancel: 'Cancelled', name: 'Edited name', phone: 'Edited phone', email: 'Edited email', callback: 'Call back request', callback_undo: 'Call back withdrawn' };
-      if (d.by && $('#bby')) $('#bby').textContent = ' · Booked by ' + d.by;
+      if (d.by && $('#bby')) $('#bby').textContent = 'Booked by ' + d.by;
       var lines = d.rows.map(function (r) { return '<li>' + shortTs(r.at) + ' · ' + (ACT[r.kind] || r.kind) + (r.kind === 'callback' || r.kind === 'callback_undo' ? ': ' + esc(r.after) : r.kind === 'cancel' ? '' : ': ' + esc(r.before) + ' → <b>' + esc(r.after) + '</b>') + '</li>'; }).join('');
       if (lines && $('#bhist')) $('#bhist').innerHTML = '<div class="hist24"><ul>' + lines + '</ul></div>';
     }).catch(function () {});
   };
+
+  // v25.2: click on the dark area outside the box = close without saving (appointment popup and Send upload link)
+  var _dn = false;
+  document.addEventListener('mousedown', function (e) { _dn = !!(e.target.classList && e.target.classList.contains('modal') && e.target.querySelector('.bk25, .sd25')); }, true);
+  document.addEventListener('mouseup', function (e) {
+    if (_dn && e.target.classList && e.target.classList.contains('modal') && e.target.querySelector('.bk25, .sd25')) { var host = e.target.parentNode; if (host) host.innerHTML = ''; }
+    _dn = false;
+  }, true);
+
+  // v25.2: wake the server and its database connection while the page / login screen is still loading
+  try { fetch('/api/warm', { credentials: 'same-origin', cache: 'no-store' }).catch(function () {}); } catch (e) { /* ignore */ }
 })();

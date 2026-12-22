@@ -95,3 +95,15 @@ body[data-style=math] h2,body[data-style=math] h3,body[data-style=math] .modal h
 body[data-style=math] .h25 small{font-family:'Segoe UI',system-ui,sans-serif}
 .dbxres25 .ok{color:#1b7a3a;font-size:13px}.dbxres25 .bad{color:#b42318;font-size:13px;word-break:break-word}.dbxres25{margin:4px 0}
 .bk25 #bemail .emrow25{margin-top:0;width:75%}.bk25 #bemail .empanel25{margin-top:8px}
+
+.bk25 .nline25{margin-top:6px;font-size:13.5px;color:#243447}.bk25 .nline25 .k{color:#8a6d00;font-weight:600;font-size:12.5px}
+/* v25.2: today = no coloured column; a star + a bigger date number instead */
+.appt21 .week.w19 td.tcol21:not(.bk),.appt21.apx .week.w19 td.tcol21:not(.bk){background:transparent}
+.appt21 .week.w19 th.today21 .dd21{width:40px;height:40px;font-size:24px}
+.appt21 .week.w19 th.today21 .dn21::before{content:"\2605 ";color:#f5b800;font-size:14px}
+
+/* v25.2: Send upload link, compact: tick boxes, no fixed-height panels */
+.sd25 .sendby{display:flex;gap:18px;align-items:center;margin-top:10px}.sd25 .sendby label{display:flex;gap:6px;align-items:center;font-size:14.5px;font-weight:600;cursor:pointer}.sd25 .sendby input{width:auto}
+.sd25 .pnl{min-height:0;margin-top:8px}.sd25 textarea{min-height:128px}
+.sd25 .pv2{margin-top:10px}.sd25 .row-end{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.sd25 [hidden]{display:none !important}
