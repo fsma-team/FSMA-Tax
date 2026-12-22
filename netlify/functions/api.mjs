@@ -168,10 +168,9 @@ const NEED_TABLES = ['cash_locks', 'booking_links', 'sms_log', 'tab_avatars', 'h
 function ensureSchema() {
   if (!_schema) _schema = (async () => {
     const sql = db();
-    const [cols, tabs] = await Promise.all([ // v25.2: both checks at once
-      sql`select table_name, column_name from information_schema.columns
-      where table_schema = current_schema() and table_name in ('bookings','staff_tabs','users','pay_rows')`,
-      sql`select table_name from information_schema.tables where table_schema = current_schema()`]);
+    const cols = await sql`select table_name, column_name from information_schema.columns
+      where table_schema = current_schema() and table_name in ('bookings','staff_tabs','users','pay_rows')`;
+    const tabs = await sql`select table_name from information_schema.tables where table_schema = current_schema()`;
     const has = (t, c) => cols.some((r) => r.table_name === t && r.column_name === c);
     const hasT = (t) => tabs.some((r) => r.table_name === t);
     const miss = NEED_TABLES.filter((t) => !hasT(t));
@@ -1133,17 +1132,15 @@ async function phoneBookings(url) {
 // ---------- boot ----------
 async function boot(user) {
   const sql = db();
-  // v25.2: the independent lookups run together (they used to wait for each other: ~10 database round trips one after another = slow first screen)
-  const [tabs, settings, blackouts, sched, fees, rowsRes, users, home] = await Promise.all([
-    sql`select * from staff_tabs where deleted_at is null order by sort, id`,
-    getSettings(sql),
-    sql`select * from blackouts order by day`,
-    getSched(sql),
-    getFees(sql),
-    listRows(new URL('http://x/rows')),
-    user.role === 'admin' ? listUsers() : Promise.resolve([]),
-    homeData(user, true).catch((e) => { console.error('home', e); return null; }),
-  ]);
+  // one query at a time (Supabase's pooler allows only a few connections; running these together made the whole site fail to load in v25.2)
+  const tabs = await sql`select * from staff_tabs where deleted_at is null order by sort, id`;
+  const settings = await getSettings(sql);
+  const blackouts = await sql`select * from blackouts order by day`;
+  const sched = await getSched(sql);
+  const fees = await getFees(sql);
+  const rowsRes = await listRows(new URL('http://x/rows'));
+  const users = user.role === 'admin' ? await listUsers() : [];
+  const home = await homeData(user, true).catch((e) => { console.error('home', e); return null; });
   return {
     home,
     me: meOut(user),
