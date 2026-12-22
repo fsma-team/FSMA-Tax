@@ -3,7 +3,7 @@
    EicUI.mount(hostElement, getFee) ; getFee(itemName) returns a fee string like "$30" or "+$20" (from the Fees tab) or null. */
 var EicUI=(function(){
   function usd(n){return '$'+Math.round(n).toLocaleString('en-US')}
-  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   var FEE_NAMES=['EIC – không con','EIC – 1 con','EIC – 2 con trở lên'],CTC_NAME='CTC – bé dưới 17 tuổi';
   function amountOf(raw){var m=raw?String(raw).match(/\d[\d,]*/):null;return m?+m[0].replace(/,/g,''):null}
   function mount(host,getFee){

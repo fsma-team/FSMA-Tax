@@ -4,7 +4,7 @@ window.PAY20 = (function () {
 let TODAY = todayISO();
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const md = (iso) => iso ? `${iso.slice(5, 7)}/${iso.slice(8, 10)}/${iso.slice(0, 4)}` : '';
 const usd = (n) => n == null || n === '' ? '' : (n < 0 ? '-$' : '$') + Math.round(Math.abs(Number(n))).toLocaleString('en-US');
 const days = (iso) => Math.round((new Date(iso + 'T12:00') - new Date(TODAY + 'T12:00')) / 864e5);
@@ -42,8 +42,8 @@ function init(D) {
   B.forEach((b) => {
     b.city = (b.addr.match(/,\s*([^,]+?),?\s+(CA|SC|MO|TX|NV|AZ|WA|OR)\b/i) || b.addr.match(/\s([A-Za-z ]+?)\s+CA\s+\d/) || [])[1] || '';
     const p = b.payroll;
-    if (p) { p.has_pin = !!p.pin; p.has_pw = !!p.pw; p.has_bank = !!(p.routing || p.account); }
-    b.fk = { ssn: b.ssn || '', pin: p ? p.pin : '', pw: p ? p.pw : '', bank: p ? [p.routing, p.account].filter(Boolean).join(' / ') : '' };
+    // v24.2 (T4): the server no longer sends secrets, only has_* flags. Values come from POST /pr/reveal (password + log) and are hidden again after 60 s.
+    b.fk = { ssn: '', pin: '', pw: '', bank: '' }; b.rv = false;
     b.rep ||= {};
   });
   BKEY = B.map((b) => [nkey(b.name), b]);
@@ -102,6 +102,10 @@ const svcHtml = (b) => {
 const pp = (p) => `<span class="pp ${p || 'off'}"><i></i>${esc(p || '—')}</span>`;
 const missing = (b) => [!b.ein && 'EIN', !b.phone && 'phone', !b.owner && 'owner', !b.type && 'type'].filter(Boolean);
 const feeTxt = (b) => b.payroll ? (b.payroll.fee != null ? usd(b.payroll.fee) : esc(b.payroll.fee_txt) || '—') : '—';
+// v24.2 (T4): secret cell. Hidden = "••••••" (click = ask password). Shown = the normal copy cell.
+const hasSec = (b, k) => k === 'ssn' ? !!b.has_ssn : k === 'pin' ? !!(b.payroll && b.payroll.has_pin) : k === 'pw' ? !!(b.payroll && b.payroll.has_pw) : !!(b.payroll && b.payroll.has_bank);
+const secCell = (b, k, cls = '') => !hasSec(b, k) ? '<span class="faint">—</span>' : b.rv ? cp(b.fk[k], cls) : `<span class="rvm" data-rv="${b.id}" title="Click to show (asks your password)">••••••</span>`;
+const hideSecrets = (b) => { b.rv = false; b.fk = { ssn: '', pin: '', pw: '', bank: '' }; clearTimeout(b.rvT); };
 const cp = (v, cls = '') => v ? `<span class="copy ${cls}" data-copy="${esc(v)}">${esc(v)}</span>` : '<span class="faint">—</span>';
 
 // email templates (Settings)
@@ -203,10 +207,10 @@ function bizBody(b, inPop) {
   if (same.length) links.push(['Same owner', same.map((x) => `<a href="#/p/b/${x.id}" data-biz="${x.id}">${esc(x.name)}</a>`).join(', ')]);
   return `<div class="bd-head"><div><h1>${esc(b.name)}</h1>
       <div class="client-meta"><b style="color:#333">${esc(b.type) || 'Type ?'}</b>${svcHtml(b)}${missing(b).length ? `<span class="late small">missing ${missing(b).join(', ')}</span>` : ''}</div></div>
-    <div class="btnrow">${p && p.active ? `<button class="btn" data-email="${b.id}">Prep email</button>` : ''}<button class="btn bkbtn" data-bk="${b.id}">Bookkeeping</button><button class="btn" data-edit="${b.id}">Edit</button>${inPop ? '<button class="btn" data-x>Close</button>' : ''}</div></div>
+    <div class="btnrow">${p && p.active ? `<button class="btn" data-email="${b.id}">Prep email</button>` : ''}<button class="btn bkbtn" data-bk="${b.id}">Bookkeeping</button>${b.rv ? `<button class="btn" data-rvhide="${b.id}">Hide secrets</button>` : ''}<button class="btn" data-edit="${b.id}">Edit</button>${inPop ? '<button class="btn" data-x>Close</button>' : ''}</div></div>
   <div class="bd-grid">
-    <div class="kvbox">${kv('Business name', cp(b.name))}${kv('Entity type', esc(b.type) || '<span class="faint">?</span>')}${kv('EIN', cp(b.ein, 'num'))}${kv('SOS #', cp(b.sos))}${kv('EDD #', p ? cp(p.eddno) : '<span class="faint">—</span>')}${kv('EFTPS PIN', p && p.has_pin ? cp(b.fk.pin, 'num') : '<span class="faint">—</span>')}${kv('Password', p && p.has_pw ? cp(b.fk.pw) : p && p.pw_note ? `<span class="soon">${esc(p.pw_note)}</span>` : '<span class="faint">—</span>')}</div>
-    <div class="kvbox">${kv('Pay period & fee', p ? `${pp(p.active ? p.period : '')} <b class="num">${feeTxt(b)}</b><span class="muted small"> / month</span>` : '<span class="faint">N/a</span>')}${kv('Address', cp(b.addr))}${kv('Phone', cp(b.phone))}${kv('Email', cp(b.email))}${kv('Owner', cp(b.owner))}${kv('Owner SSN', cp(b.fk.ssn, 'num'))}${kv('Business bank', p && p.has_bank ? cp(b.fk.bank, 'num') : '<span class="faint">—</span>')}</div>
+    <div class="kvbox">${kv('Business name', cp(b.name))}${kv('Entity type', esc(b.type) || '<span class="faint">?</span>')}${kv('EIN', cp(b.ein, 'num'))}${kv('SOS #', cp(b.sos))}${kv('EDD #', p ? cp(p.eddno) : '<span class="faint">—</span>')}${kv('EFTPS PIN', secCell(b, 'pin', 'num'))}${kv('Password', p && p.has_pw ? secCell(b, 'pw') : p && p.pw_note ? `<span class="soon">${esc(p.pw_note)}</span>` : '<span class="faint">—</span>')}</div>
+    <div class="kvbox">${kv('Pay period & fee', p ? `${pp(p.active ? p.period : '')} <b class="num">${feeTxt(b)}</b><span class="muted small"> / month</span>` : '<span class="faint">N/a</span>')}${kv('Address', cp(b.addr))}${kv('Phone', cp(b.phone))}${kv('Email', cp(b.email))}${kv('Owner', cp(b.owner))}${kv('Owner SSN', secCell(b, 'ssn', 'num'))}${kv('Business bank', secCell(b, 'bank', 'num'))}</div>
   </div>
   <div class="bd-grid">
     <div><h2 class="bd-h">Linked records</h2><table class="t lk"><tbody>${links.map(([s, t]) => `<tr><td><b>${s}</b></td><td>${t}</td></tr>`).join('')}</tbody></table>${repModeBox(b)}</div>
@@ -242,8 +246,8 @@ P.payroll = (focus) => {
   const ms = [0, 1, 2].map((i) => (PQ.q - 1) * 3 + i);
   const row = (b, p, inactive) => { const c = inactive ? { m: [null, null, null], q: null } : quarterCells(b, PQ.y, PQ.q);
     const box = (v, key) => v === null ? '<td class="tk"></td>' : `<td class="tk" data-l="${key[0] === 'm' ? MON[+key.slice(1)] : 'Q' + (+key.slice(1) + 1)}"><button class="tbox ${v ? 'on' : ''}" data-tick="${b.id}|${key}">${v ? '✓' : ''}</button></td>`;
-    const pw = b.payroll.has_pw ? cp(b.fk.pw) : `<span class="soon small">${esc(b.payroll.pw_note) || '—'}</span>`;
-    return `<tr class="prow ${inactive ? 'inact' : ''} ${String(focus) === String(b.id) ? 'focus' : ''}" id="pr-${b.id}"><td class="pname pc-${p}"><a href="#/p/b/${b.id}" data-biz="${b.id}">${esc(b.name)}</a></td><td class="right num pfee">${feeTxt(b)}</td><td class="num">${cp(b.ein)}</td><td class="num">${b.payroll.has_pin ? cp(b.fk.pin) : '<span class="faint">—</span>'}</td>
+    const pw = b.payroll.has_pw ? secCell(b, 'pw') : `<span class="soon small">${esc(b.payroll.pw_note) || '—'}</span>`;
+    return `<tr class="prow ${inactive ? 'inact' : ''} ${String(focus) === String(b.id) ? 'focus' : ''}" id="pr-${b.id}"><td class="pname pc-${p}"><a href="#/p/b/${b.id}" data-biz="${b.id}">${esc(b.name)}</a></td><td class="right num pfee">${feeTxt(b)}</td><td class="num">${cp(b.ein)}</td><td class="num">${secCell(b, 'pin')}</td>
       <td>${pw}</td><td class="nowrap">${cp(b.phone)}</td><td class="pem">${cp(b.email)}</td>
       ${c.m.map((v, i) => box(v, 'm' + ms[i])).join('')}${box(c.q, 'q' + (PQ.q - 1))}<td class="pnote" data-pnote="${b.id}">${b.pnote ? esc(b.pnote) : '<span class="ph">double-click</span>'}</td><td class="right">${inactive ? '' : `<button class="link pe" data-email="${b.id}">Prep email</button>`}</td></tr>`; };
   const sec = (p) => { const L = pr.filter((b) => b.payroll.period === p).sort((a, b) => a.name.localeCompare(b.name)); if (!L.length) return '';
@@ -388,6 +392,24 @@ function modal(html, cls = '') { const w = document.createElement('div'); w.clas
   const close = () => w.remove(); ov.addEventListener('mousedown', (e) => { if (e.target === ov) close(); }); ov.addEventListener('click', (e) => { if (e.target.closest('[data-x]')) close(); }); return w; }
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const o = $$('.pay19.ovw').pop(); if (o) o.remove(); } });
 
+// ---------- v24.2 (T4): Show = type your password again; one entry shows all secrets of that business for 60 s; every Show is logged ----------
+function refreshBiz(id) { if ($('.ovw.bd')) openBiz(id); if (CUR.r !== 'biz') { render.keep = true; render(); } else { const y = scrollY; render(); scrollTo(0, y); } }
+function askReveal(id) {
+  const b = byId[id]; if (!b) return;
+  const ov = modal(`<h2><span>Show secrets · ${esc(b.name)}</span><button class="x" data-x>×</button></h2>
+    <p class="muted small" style="margin:6px 0 10px">Type your password. It is logged who looked at what. The values hide again after 60 seconds.</p>
+    <label class="ef"><span>Your password</span><input type="password" id="rvpw" autocomplete="current-password"></label>
+    <div class="late small" id="rverr" style="min-height:18px"></div>
+    <div class="btnrow" style="justify-content:flex-end"><button class="btn" data-x>Cancel</button><button class="btn primary" id="rvgo">Show</button></div>`, 'rv-modal');
+  const pw = $('#rvpw', ov); setTimeout(() => pw.focus(), 30);
+  const go = () => { const bt = $('#rvgo', ov); bt.disabled = true; $('#rverr', ov).textContent = '';
+    api('POST', '/pr/reveal', { bid: id, password: pw.value }).then((v) => {
+      b.fk = { ssn: v.ssn || '', pin: v.pin || '', pw: v.pw || '', bank: [v.routing, v.account].filter(Boolean).join(' / ') }; b.rv = true; ov.remove();
+      clearTimeout(b.rvT); b.rvT = setTimeout(() => { hideSecrets(b); refreshBiz(id); }, 60000); refreshBiz(id);
+    }).catch((er) => { bt.disabled = false; pw.value = ''; pw.focus(); if (er && er.status === 401) { ov.remove(); return; } $('#rverr', ov).textContent = (er && er.message) || 'Error'; }); };
+  $('#rvgo', ov).onclick = go; pw.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+}
+
 // ---------- router + events ----------
 const CUR = { r: 'home', id: '' };
 function go(r, reset) { const [a, b] = String(r || 'home').split('/'); CUR.r = P[a] ? a : 'home'; CUR.id = b || ''; if (reset) { render.keep = false; } if (S.page === 'pay') { shell(); render(); if (window.V23) V23.sync(); } } // v23: update address + tab title
@@ -407,6 +429,8 @@ document.addEventListener('click', (e) => {
   const t = e.target; if (!inPay(t)) return;
   const lk = t.closest('a[href^="#/p/"]'); if (lk && !t.closest('[data-biz]')) { e.preventDefault(); $$('.pay19.ovw').forEach((o) => { if (lk.closest('.ovw') === o) o.remove(); }); if (lk.dataset.ftGo) feeTab = lk.dataset.ftGo; go(lk.getAttribute('href').slice(4)); window.scrollTo(0, 0); return; }
   const cpx = t.closest('[data-copy]'); if (cpx) { e.preventDefault(); navigator.clipboard?.writeText(cpx.dataset.copy).catch(() => {}); $$('.copied-t').forEach((x) => x.remove()); cpx.classList.add('copied'); const m = document.createElement('span'); m.className = 'copied-t'; m.textContent = 'Copied ✓'; cpx.after(m); setTimeout(() => { cpx.classList.remove('copied'); m.remove(); }, 2000); return; }
+  const rvh = t.closest('[data-rvhide]'); if (rvh) { e.preventDefault(); hideSecrets(byId[rvh.dataset.rvhide]); refreshBiz(+rvh.dataset.rvhide); return; }
+  const rvm = t.closest('[data-rv]'); if (rvm) { e.preventDefault(); askReveal(+rvm.dataset.rv); return; }
   const em = t.closest('[data-email]'); if (em) { e.preventDefault(); emailModal(em.dataset.email); return; }
   const tk = t.closest('[data-tick]'); if (tk) { const [id, k] = tk.dataset.tick.split('|'); const c = quarterCells(byId[id], PQ.y, PQ.q); const R = c.R; const arr = k[0] === 'm' ? R.m : R.q; const i = +k.slice(1); const was = arr[i]; const shown = k[0] === 'm' ? c.m[i - (PQ.q - 1) * 3] : c.q; arr[i] = shown ? 0 : 1; render.keep = true; render();
     api('PUT', '/pr/tick', { bid: +id, year: PQ.y, slot: k[0] + (i + 1), done: !!arr[i] }).catch((er) => { arr[i] = was; render.keep = true; render(); failT(er); }); return; }
@@ -598,6 +622,8 @@ function START_BK(id) {
 function EDIT_FORM(b, opt) {
   const p = b && b.payroll, fm = b && b.formation;
   const f = (k, l, v, w = '') => `<label class="ef"><span>${l}</span><input type="text" data-ef="${k}" value="${esc(v ?? '')}" ${w}></label>`;
+  // v24.2 (T4): secret fields start empty. "••••• saved" = there is a value; type a new one to replace it, or "-" to clear it.
+  const fsec = (k, l, has) => `<label class="ef"><span>${l}</span><input type="text" data-ef="${k}" value="" autocomplete="off" placeholder="${has ? '•••••• saved · type to replace, - to clear' : ''}"></label>`;
   const sel = (k, l, v, L) => `<label class="ef"><span>${l}</span><select data-ef="${k}">${L.map((t) => `<option ${v === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
   const chk = (k, l, v) => `<label class="ef efc"><input type="checkbox" data-ef="${k}" ${v ? 'checked' : ''}> <span>${l}</span></label>`;
   const rows = opt.key ? sideAll().filter((o) => o.key === opt.key && !o.bid) : [];
@@ -608,14 +634,14 @@ function EDIT_FORM(b, opt) {
     ${!b && opt.key ? `<label class="ef efx"><span>Đã có business? Link vào cty cũ</span><input type="text" id="eflink" list="efdl" placeholder="Gõ tên cty có sẵn… (bỏ trống = tạo mới)"><datalist id="efdl">${B.filter((x) => nkey(x.name).split(' ')[0] === (opt.key || '').split(' ')[0]).concat(B).slice(0, 400).map((x) => `<option value="${esc(x.name)}">`).join('')}</datalist></label><div class="ef-or">hoặc tạo business mới</div>` : ''}
     <div class="efg">${f('name', 'Business name', b ? b.name : opt.name)}${sel('type', 'Entity type', b ? b.type : '', ['', 'LLC', 'S-Corp', 'Corp', 'C-Corp', 'Sole Prop', 'Individual'])}
       ${f('ein', 'EIN', b && b.ein)}${f('sos', 'SOS #', b && b.sos)}${f('owner', 'Owner', b && b.owner)}${f('phone', 'Phone', b && b.phone)}${f('email', 'Email', b && b.email)}${f('addr', 'Address', b && b.addr)}
-      ${f('ssn', 'Owner SSN 🔒', b && b.ssn)}${sel('status', 'Status', b ? b.status : 'Active', ['Active', 'Inactive', 'Closed'])}</div>
+      ${fsec('ssn', 'Owner SSN 🔒', b && b.has_ssn)}${sel('status', 'Status', b ? b.status : 'Active', ['Active', 'Inactive', 'Closed'])}</div>
     <div class="efsec"><label class="efc"><input type="checkbox" id="efP" ${hasP ? 'checked' : ''}> <b>Payroll</b></label>
       <div class="efg" id="efPg" ${hasP ? '' : 'hidden'}>${chk('p.active', 'Active (đang làm)', p ? p.active : true)}${sel('p.period', 'Pay period', p ? p.period : 'Monthly', ['', ...PERIODS])}
         ${f('p.fee', 'Fee / month ($)', p && p.fee != null ? p.fee : '', 'inputmode="decimal"')}${f('p.fee_txt', 'Fee ghi chú (nếu không phải số)', p && p.fee_txt)}${f('p.eddno', 'EDD #', p && p.eddno)}
-        ${f('p.pin', 'EFTPS PIN 🔒', p && p.pin)}${f('p.pw', 'Password 🔒', p && p.pw)}${f('p.pw_note', 'PW note (vd: chờ PIN)', p && p.pw_note)}${f('p.routing', 'Bank routing 🔒', p && p.routing)}${f('p.account', 'Bank account 🔒', p && p.account)}</div></div>
+        ${fsec('p.pin', 'EFTPS PIN 🔒', p && p.has_pin)}${fsec('p.pw', 'Password 🔒', p && p.has_pw)}${f('p.pw_note', 'PW note (vd: chờ PIN)', p && p.pw_note)}${fsec('p.routing', 'Bank routing 🔒', p && p.has_routing)}${fsec('p.account', 'Bank account 🔒', p && p.has_account)}</div></div>
     <div class="efsec"><label class="efc"><input type="checkbox" id="efF" ${hasF ? 'checked' : ''}> <b>Formation</b></label>
       <div class="efg" id="efFg" ${hasF ? '' : 'hidden'}>${f('f.no', 'Formation #', fm && fm.no, 'inputmode="numeric"')}<label class="ef"><span>Date</span><input type="date" data-ef="f.date" value="${esc((fm && fm.date) || (opt.formation ? todayISO() : ''))}"></label>
-        ${f('f.fee', 'Fee paid ($)', fm && fm.fee != null ? fm.fee : '', 'inputmode="decimal"')}${f('f.f2553', 'Form 2553', fm && fm.f2553)}${f('f.boir', 'BOIR', fm && fm.boir)}${f('f.dl', 'Driver license 🔒', fm && fm.dl)}
+        ${f('f.fee', 'Fee paid ($)', fm && fm.fee != null ? fm.fee : '', 'inputmode="decimal"')}${f('f.f2553', 'Form 2553', fm && fm.f2553)}${f('f.boir', 'BOIR', fm && fm.boir)}${fsec('f.dl', 'Driver license 🔒', fm && fm.has_dl)}
         ${chk('f.boi', 'BOI filed', fm && fm.boi)}${chk('f.permit', 'Seller permit', fm && fm.permit)}</div></div>
     <div class="btnrow" style="justify-content:flex-end;margin-top:14px">${b ? '<button class="btn" id="efd" style="margin-right:auto;color:#c0392b">Delete</button>' : ''}<button class="btn" data-x>Cancel</button><button class="btn primary" id="efs">Save</button></div>`, 'ef-modal');
   $('#efP', ov).onchange = (e) => { $('#efPg', ov).hidden = !e.target.checked; };
@@ -627,9 +653,9 @@ function EDIT_FORM(b, opt) {
     if (ex) { api('POST', '/pr/1099/link', { key: opt.key, bid: ex.id }).then(() => done(ex.id, `Linked ${rows.length} rows 1099 → ${ex.name}`)).catch(failT); return; }
     const v = {}; $$('[data-ef]', ov).forEach((i) => { v[i.dataset.ef] = i.type === 'checkbox' ? i.checked : i.value.trim(); });
     if (!v.name) { toast('Enter the business name', true); return; }
-    const sec = (pre, cur, secret) => { const o = {}; Object.keys(v).filter((k) => k.startsWith(pre)).forEach((k) => { const kk = k.slice(2); if (secret.includes(kk) && cur && String(cur[kk] || '') === v[k]) return; if (secret.includes(kk) && !cur && !v[k]) return; o[kk] = v[k]; }); return o; };
+    const sec = (pre, cur, secret) => { const o = {}; Object.keys(v).filter((k) => k.startsWith(pre)).forEach((k) => { const kk = k.slice(2); if (secret.includes(kk)) { if (!v[k]) return; o[kk] = v[k] === '-' ? '' : v[k]; return; } o[kk] = v[k]; }); return o; };
     const body = { name: v.name, type: v.type, ein: v.ein, sos: v.sos, owner: v.owner, phone: v.phone, email: v.email, addr: v.addr, status: v.status };
-    if (!b ? v.ssn : v.ssn !== (b.ssn || '')) body.ssn = v.ssn;
+    if (v.ssn) body.ssn = v.ssn === '-' ? '' : v.ssn;
     if ($('#efP', ov).checked) body.payroll = sec('p.', p, ['pin', 'pw', 'routing', 'account']); else if (p && p.active) body.payroll = { active: false };
     if ($('#efF', ov).checked) body.formation = sec('f.', fm, ['dl']);
     if (!b && opt.key) body.link1099 = opt.key;
@@ -645,9 +671,9 @@ let tplTimer = null;
 function saveTpl() { clearTimeout(tplTimer); tplTimer = setTimeout(() => { api('PUT', '/pr/templates', { list: TPL }).then(() => toast('Templates saved')).catch(failT); }, 900); }
 P.settings = () => `<div class="page-head"><div><h1>Settings</h1></div></div>
   <div class="set-layout"><nav class="set-nav"><div class="g">Payroll</div>${[['email', 'Email templates'], ['price', 'Price list'], ['news', 'News (tự cập nhật)']].map(([k, t]) => `<a class="${setTab === k ? 'on' : ''}" data-st="${k}">${t}</a>`).join('')}
-    <div class="g">Data</div>${[['import', 'Import lại (không bắt buộc)'], ['trash', 'Trash (payroll)']].map(([k, t]) => `<a class="${setTab === k ? 'on' : ''}" data-st="${k}">${t}</a>`).join('')}
+    <div class="g">Data</div>${[['enc', 'Encryption &amp; Show log'], ['import', 'Import lại (không bắt buộc)'], ['trash', 'Trash (payroll)']].map(([k, t]) => `<a class="${setTab === k ? 'on' : ''}" data-st="${k}">${t}</a>`).join('')}
     <div class="g mk-g">Dùng chung với Tax</div><span class="mk-off">Login · Users · Theme · Security → Settings của Tax</span></nav>
-  <div class="set-main">${setTab === 'news' ? newsHtml() : setTab === 'import' ? importHtml() : setTab === 'price' ? priceHtml() : setTab === 'trash' ? trashHtml() : tplHtml()}</div></div>`;
+  <div class="set-main">${setTab === 'news' ? newsHtml() : setTab === 'import' ? importHtml() : setTab === 'price' ? priceHtml() : setTab === 'trash' ? trashHtml() : setTab === 'enc' ? encHtml() : tplHtml()}</div></div>`;
 const tplHtml = () => `<div class="rules-top"><h2>Email templates</h2><button class="btn small" data-pa="addtpl">+ Add template</button></div>
     
     ${TPL.map((t, i) => `<div class="tpl"><div class="btnrow"><input type="text" class="tname" data-tn="${i}" value="${esc(t.name)}"><button class="link faint" data-pa="deltpl" data-i="${i}">Xóa</button></div>
@@ -682,6 +708,26 @@ function importHtml() {
     ${SI.merges && SI.merges.length ? `<details style="margin-top:10px;max-width:760px"><summary><b>${SI.merges.length}</b> cty gộp từ nhiều tab · bỏ tick nếu gộp sai</summary><div style="max-height:260px;overflow:auto">${SI.merges.map((m) => `<label class="efc" style="display:block;padding:2px 0"><input type="checkbox" data-mg="${m.id}" ${SI.skip.has(m.id) ? '' : 'checked'}> ${esc(m.name)} <span class="muted small">${esc(m.ein || '')} · ${m.links.map((l) => esc(l.src)).join(' + ')}</span></label>`).join('')}</div></details>` : ''}
     ${SI.saved ? '<div class="ok" style="margin-top:12px">✓ Đã lưu · đã tự waive các khoản cũ (trước năm nay)</div>' : `<div class="btnrow" style="margin-top:14px">${B.length ? `<label class="efc"><input type="checkbox" id="prrep"> Thay toàn bộ ${B.length} business hiện có</label>` : ''}<button class="btn primary" data-pa="impsave">Lưu vào database</button></div>`}` : ''}`;
 }
+// v24.2 (T1): are SSN / PIN / password / bank / DL stored encrypted? "Encrypt now" converts the old plain-text rows.
+let ENC = null;
+function encHtml() {
+  if (!ENC) { ENC = { busy: true }; api('GET', '/pr/enc-status').then((d) => { ENC = d; if (setTab === 'enc' && CUR.r === 'settings') { render.keep = true; render(); } }).catch((e) => { ENC = { err: (e && e.message) || 'Error' }; failT(e); }); }
+  if (ENC.busy) return '<div class="rules-top"><h2>Encryption</h2></div><div class="muted">Đang tải…</div>';
+  if (ENC.err) return `<div class="rules-top"><h2>Encryption</h2></div><div class="late">${esc(ENC.err)}</div>`;
+  const pl = ENC.plain || {}; const left = (pl.ssn || 0) + (pl.payroll || 0) + (pl.dl || 0) + (pl.trash || 0);
+  const at = (x) => new Date(x).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', month: '2-digit', day: '2-digit', hour: 'numeric', minute: '2-digit' });
+  return `<div class="rules-top"><h2>Encryption</h2></div>
+  <table class="t" style="max-width:640px"><tbody>
+    <tr><td>PR_ENC_KEY trên Netlify</td><td class="right">${ENC.keyOk ? '<b style="color:#2e7d32">Có</b>' : '<b class="late">CHƯA CÓ</b>'}</td><td class="muted small">${ENC.keyOk ? '' : 'Đặt key trước (xem addendum-v24.2.md), rồi tải lại trang này.'}</td></tr>
+    <tr><td>SSN chủ business còn chữ thường</td><td class="right"><b>${pl.ssn}</b></td><td></td></tr>
+    <tr><td>Payroll (PIN / password / routing / account) còn chữ thường</td><td class="right"><b>${pl.payroll}</b></td><td class="muted small">số business</td></tr>
+    <tr><td>Driver license còn chữ thường</td><td class="right"><b>${pl.dl}</b></td><td></td></tr>
+    <tr><td>Trash còn chữ thường</td><td class="right"><b>${pl.trash}</b></td><td></td></tr></tbody></table>
+  <div class="btnrow" style="margin:12px 0 4px">${left ? `<button class="btn primary" data-pa="encnow" ${ENC.keyOk ? '' : 'disabled'}>Encrypt now (${left})</button>` : '<span style="color:#2e7d32"><b>✓ Tất cả đã mã hóa.</b></span>'}</div>
+  <div class="muted small" style="margin-bottom:18px">Bấm Encrypt now sẽ mã hóa tất cả giá trị còn chữ thường. Làm 1 lần, an toàn nếu bấm lại. Nhớ chạy Backup (GitHub Actions) sau đó và xóa backup cũ chưa mã hóa.</div>
+  <div class="rules-top"><h2>Ai đã bấm Show (15 lần gần nhất)</h2></div>
+  ${ENC.reveals && ENC.reveals.length ? `<table class="t" style="max-width:640px"><tbody>${ENC.reveals.map((r) => `<tr><td class="nowrap small muted">${at(r.at)}</td><td>${esc(r.who)}</td><td>${r.action === 'reveal' ? 'Show' : '<span class="late">Sai mật khẩu</span>'}</td><td>${esc(r.name) || '#' + esc(r.bid)}</td></tr>`).join('')}</tbody></table>` : '<div class="muted small">Chưa có.</div>'}`;
+}
 function trashHtml() {
   if (!TRASH) { TRASH = { busy: true, list: [] }; api('GET', '/pr/trash').then((L) => { TRASH = { list: L }; if (setTab === 'trash') { render.keep = true; render(); } }).catch(failT); }
   return `<div class="rules-top"><h2>Trash (payroll)</h2><span class="muted small">giữ 100 ngày</span></div>
@@ -701,6 +747,7 @@ function SET_ACT(act, a) {
   else if (act === 'impsave') { if (!SI || !SI.file) return; const rep = $('#prrep') ? $('#prrep').checked : false; if (B.length && !rep) { toast('Tick “Thay toàn bộ” để import lại', true); return; }
     if (B.length && !confirm(`Thay toàn bộ ${B.length} business + fees + 1099 + notes payroll bằng dữ liệu trong file?`)) return; a.disabled = true; a.textContent = 'Đang lưu…';
     api('POST', '/pr/import', { file: SI.file, save: true, replace: rep, skip: [...SI.skip] }).then((r) => { SI.saved = true; delete SI.file; ST.autoWaive = !!r.autoWaive; load(() => { toast(`Đã import ${r.stats.businesses} business`); rr(); }); }).catch((er) => { a.disabled = false; a.textContent = 'Lưu vào database'; failT(er); }); }
+  else if (act === 'encnow') { if (!confirm('Mã hóa tất cả SSN / PIN / password / bank / DL còn chữ thường?')) return; a.disabled = true; a.textContent = 'Đang mã hóa…'; api('POST', '/pr/encrypt-now').then((r) => { ENC = r; toast('Đã mã hóa ' + Object.values(r.done).reduce((x, y) => x + y, 0) + ' dòng'); rr(); }).catch((e) => { failT(e); ENC = null; rr(); }); }
   else if (act === 'restore') { api('POST', `/pr/trash/${a.dataset.i}/restore`).then(() => { TRASH = null; toast('Đã khôi phục'); load(); }).catch(failT); }
 }
 function SET_CHANGE(e) {
@@ -710,7 +757,7 @@ function SET_CHANGE(e) {
   if (t.dataset.mg && SI) { const id = +t.dataset.mg; if (t.checked) SI.skip.delete(id); else SI.skip.add(id); }
 }
 // clicks on the settings nav: refresh data when switching
-const _st0 = (st) => { if (st === 'news') SN = null; if (st === 'trash') TRASH = null; };
+const _st0 = (st) => { if (st === 'news') SN = null; if (st === 'trash') TRASH = null; if (st === 'enc') ENC = null; };
 document.addEventListener('click', (e) => { const s = e.target.closest && e.target.closest('.pay19 [data-st]'); if (s) _st0(s.dataset.st); }, true);
 
 return { render: () => render(), shell: () => shell(), go, sub: () => CUR.r, route: () => CUR.r + (CUR.id ? "/" + CUR.id : ""), reload: () => load() };

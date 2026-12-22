@@ -11,6 +11,9 @@ import { SCHEMA_V20 } from '../lib/schema20.mjs';
 import { SCHEMA_V24 } from '../lib/schema24.mjs'; // v24
 import * as PUB from '../lib/pub.mjs';
 import * as MFA from '../lib/mfa.mjs';
+import * as TH from '../lib/throttle.mjs'; // v24.2
+import crypto from 'node:crypto';
+import { SCHEMA_V242 } from '../lib/schema242.mjs'; // v24.2
 import { smsCfg, checkSms, fill, fmtDay, fmtHour, linkOf, linkData, newBookToken, laNow, inSeason, queueSms, sendOne, sendAtFor, shortName, siteUrl, fmtPhone } from '../lib/sms.mjs';
 
 const STATUS = ['', 'E-file', 'Accepted', 'Rejected', 'Hold', 'Paper Mailed', 'Refund'];
@@ -24,7 +27,10 @@ const FOODS = ['boba', 'cafe', 'trasua', 'banhmi', 'oplate', 'xiumai', 'pate', '
 const ZODIACS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
 const MOODS = ['😎', '☕', '🥱', '🤯', '🥳'];
 const CALS = ['Office', 'Daniel', 'Peter'];
-const TEMP_PW = '12345';
+// v24.2 (T2): temporary passwords are random and shown ONCE to the Admin. '12345' (the old fixed one) no longer logs in.
+const OLD_TEMP_PW = '12345';
+const TEMP_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'; // no 0 O 1 l I
+const newTempPw = () => Array.from({ length: 10 }, () => TEMP_CHARS[crypto.randomInt(TEMP_CHARS.length)]).join('');
 const DUMMY_HASH = '$2a$10$c5w3A/iP.Nz2R0t0kPqxZ.ePVDX4qlS0yi0wvUulgrpcYeICZUreG';
 
 // ---------- v18: make sure the v17 / v18 columns and tables exist ----------
@@ -152,70 +158,80 @@ alter table home_votes enable row level security;
 insert into settings (key, value) values ('lunch', '["🍜 Phở","🥖 Bánh mì","🍚 Cơm tấm","🍕 Pizza"]'::jsonb) on conflict (key) do nothing;
 `;
 let _schema = null;
+// v24.2 (P4): by default the server only CHECKS that the tables exist and never runs CREATE / ALTER, so DATABASE_URL can be a role without DDL rights.
+// Run sql/18-v24.2.sql (and older sql/ files) by hand in Supabase. Setting AUTO_MIGRATE=1 on Netlify brings back the old "server creates what is missing" behaviour.
+const NEED_TABLES = ['cash_locks', 'booking_links', 'sms_log', 'tab_avatars', 'home_notes', 'home_votes', 'pr_businesses', 'pr_audit', 'news_items', 'news_feeds',
+  'horoscopes', 'pr_rep_mode', 'booking_changes', 'public_hits', 'passkeys', 'backup_codes', 'mfa_tickets', 'trusted_devices', 'login_throttle'];
 function ensureSchema() {
   if (!_schema) _schema = (async () => {
     const sql = db();
     const cols = await sql`select table_name, column_name from information_schema.columns
-      where table_schema = current_schema() and table_name in ('bookings','staff_tabs','users')`;
-    const tabs = await sql`select table_name from information_schema.tables
-      where table_schema = current_schema() and table_name in ('cash_locks','booking_links','sms_log','tab_avatars','home_notes','home_votes')`;
+      where table_schema = current_schema() and table_name in ('bookings','staff_tabs','users','pay_rows')`;
+    const tabs = await sql`select table_name from information_schema.tables where table_schema = current_schema()`;
     const has = (t, c) => cols.some((r) => r.table_name === t && r.column_name === c);
-    const ok = ['token', 'sms', 'sched_at'].every((c) => has('bookings', c))
-      && ['short_name', 'avatar_kind', 'avatar_emoji', 'avatar_ver'].every((c) => has('staff_tabs', c))
-      && ['cash_locks', 'booking_links', 'sms_log', 'tab_avatars'].every((t) => tabs.some((r) => r.table_name === t));
-    if (!ok) { console.log('schema: adding v17 / v18 columns'); await sql.unsafe(SCHEMA_SQL); }
-    const ok19 = ['theme', 'food', 'zodiac'].every((c) => has('users', c)) && has('bookings', 'biz')
-      && ['home_notes', 'home_votes'].every((t) => tabs.some((r) => r.table_name === t));
-    if (!ok19) { console.log('schema: adding v19 columns'); await sql.unsafe(SCHEMA_V19); }
-    const c20 = await sql`select table_name, column_name from information_schema.columns
-      where table_schema = current_schema() and ((table_name='users' and column_name='tab_styles') or (table_name='pay_rows' and column_name='wages_manual') or (table_name in ('pr_audit','news_feeds') and column_name='id' or column_name='feed'))`;
-    const t20 = await sql`select table_name from information_schema.tables where table_schema = current_schema() and table_name in ('pr_businesses','pr_audit','news_items','news_feeds')`;
-    const ok20 = c20.some((r) => r.table_name === 'users') && c20.some((r) => r.table_name === 'pay_rows') && t20.length === 4;
-    if (!ok20) { console.log('schema: adding v20 tables'); await sql.unsafe(SCHEMA_V20); }
-    // v21.5: Quick reading cache
-    await sql.unsafe(`create table if not exists horoscopes (sign text not null, day date not null, text text not null default '', url text, fetched_at timestamptz not null default now(), primary key (sign, day)); alter table horoscopes enable row level security;`); // v21.5
-    // v21: report mode table (the one-time ticks are in sql/12-v21.sql)
-    await sql.unsafe(`create table if not exists pr_rep_mode (business_id int not null references pr_businesses(id) on delete cascade, year int not null,
-      q smallint not null check (q between 1 and 4), mode char(1) not null check (mode in ('M','Q')), primary key (business_id, year, q));
-      alter table pr_rep_mode enable row level security;`);
-    await sql.unsafe(SCHEMA_V24); // v24
-  })().catch((e) => { console.error('schema', e); _schema = null; });
+    const hasT = (t) => tabs.some((r) => r.table_name === t);
+    const miss = NEED_TABLES.filter((t) => !hasT(t));
+    for (const [t, c] of [['bookings', 'token'], ['bookings', 'sms'], ['bookings', 'sched_at'], ['bookings', 'biz'], ['bookings', 'email'], ['staff_tabs', 'short_name'], ['staff_tabs', 'avatar_kind'],
+      ['staff_tabs', 'avatar_emoji'], ['staff_tabs', 'avatar_ver'], ['users', 'theme'], ['users', 'food'], ['users', 'zodiac'], ['users', 'tab_styles'], ['pay_rows', 'wages_manual']]) if (!has(t, c)) miss.push(t + '.' + c);
+    if (!miss.length) return;
+    if (env('AUTO_MIGRATE') === '1') {
+      console.log('schema: AUTO_MIGRATE adding', miss.join(', '));
+      await sql.unsafe(SCHEMA_SQL); await sql.unsafe(SCHEMA_V19); await sql.unsafe(SCHEMA_V20);
+      await sql.unsafe(`create table if not exists horoscopes (sign text not null, day date not null, text text not null default '', url text, fetched_at timestamptz not null default now(), primary key (sign, day)); alter table horoscopes enable row level security;`);
+      await sql.unsafe(`create table if not exists pr_rep_mode (business_id int not null references pr_businesses(id) on delete cascade, year int not null,
+        q smallint not null check (q between 1 and 4), mode char(1) not null check (mode in ('M','Q')), primary key (business_id, year, q)); alter table pr_rep_mode enable row level security;`);
+      await sql.unsafe(SCHEMA_V24); await sql.unsafe(SCHEMA_V242);
+      return;
+    }
+    console.error('schema: missing ' + miss.join(', '));
+    throw new HttpError(503, 'Database chưa cập nhật (thiếu: ' + miss.slice(0, 4).join(', ') + (miss.length > 4 ? '…' : '') + '). Chạy sql/18-v24.2.sql trong Supabase SQL Editor rồi tải lại trang.');
+  })().catch((e) => { _schema = null; throw e; });
   return _schema;
 }
 
 // ---------- auth ----------
-async function login(req) {
+async function login(req, ip) {
   const body = await req.json().catch(() => ({}));
   const username = s(body.username, 40) || '';
   const password = String(body.password || '');
   const sql = db();
+  const tk = await TH.enter(ip, username); // v24.2 (T3): per IP + username, counted BEFORE the password check; throws 429
   const [u] = await sql`select * from users where lower(username)=lower(${username})`;
   if (!u || !u.active) {
     await bcrypt.compare(password, DUMMY_HASH);
+    await TH.fail(tk);
     throw new HttpError(401, 'Wrong username or password');
   }
   const isAdm = u.role === 'admin';
+  // v24.2: the account-wide lock is only a back-stop against a spread-out attack (30 wrong tries from anywhere). The IP + username throttle above does the real work,
+  // so a stranger can no longer lock a staff account by typing 5 wrong passwords. Same message as the throttle (does not say whether the username exists).
   if (!isAdm && u.lock_until && new Date(u.lock_until) > new Date()) {
-    const t = new Date(u.lock_until).toLocaleTimeString('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' });
-    throw new HttpError(423, `Too many wrong tries. Locked until ${t}. An admin can unlock it.`);
+    throw new HttpError(429, 'Too many attempts. Please wait a while and try again, or ask an Admin.');
   }
   const ok = await bcrypt.compare(password, u.pw_hash);
   if (!ok && isAdm) {
     // v18: an admin is never locked out. Slow down each wrong try instead and keep a record.
+    await TH.fail(tk);
     await new Promise((r) => setTimeout(r, 1500));
     await sql`insert into activity_log (user_name, tab_name, kind, text) values (${u.display_name}, '', 'login', 'Admin gõ sai mật khẩu')`.catch(() => {});
     throw new HttpError(401, 'Wrong username or password');
   }
   if (!ok) {
-    // atomic: 5 wrong = lock 15 min, then 30, 60 ... up to 24h
+    await TH.fail(tk);
     const [r] = await sql`update users set
-        failed_count = case when failed_count + 1 >= 5 then 0 else failed_count + 1 end,
-        lock_until = case when failed_count + 1 >= 5 then now() + least(15 * power(2, lock_level), 1440) * interval '1 minute' else lock_until end,
-        lock_level = case when failed_count + 1 >= 5 then least(lock_level + 1, 7) else lock_level end
+        failed_count = case when failed_count + 1 >= 30 then 0 else failed_count + 1 end,
+        lock_until = case when failed_count + 1 >= 30 then now() + least(15 * power(2, lock_level), 1440) * interval '1 minute' else lock_until end,
+        lock_level = case when failed_count + 1 >= 30 then least(lock_level + 1, 7) else lock_level end
       where id=${u.id} returning failed_count`;
-    if (r.failed_count === 0) throw new HttpError(423, 'Too many wrong tries. Account locked for a while. An admin can unlock it.');
-    throw new HttpError(401, `Wrong username or password (${5 - r.failed_count} tries left)`);
+    if (r.failed_count === 0) throw new HttpError(429, 'Too many attempts. Please wait a while and try again, or ask an Admin.');
+    throw new HttpError(401, 'Wrong username or password');
   }
+  // v24.2 (T2): the old fixed temporary password never logs in any more (only reached with the CORRECT password, so it tells a stranger nothing).
+  // New install: set env ALLOW_SEED_PW=1 for the very first login, then remove it (see README).
+  if (password === OLD_TEMP_PW && env('ALLOW_SEED_PW') !== '1') {
+    throw new HttpError(403, 'This temporary password is no longer valid. Ask an Admin to reset your password.');
+  }
+  await TH.ok(tk);
   await sql`update users set failed_count=0, lock_level=0, lock_until=null where id=${u.id}`;
   await sql`delete from sessions where expires_at < now() or last_seen < now() - interval '1 day'`;
   if (MFA.mfaRequired(u) && !(await MFA.isTrusted(req, u.id))) return json(await MFA.newTicket(u.id)); // v24: passkey step
@@ -241,7 +257,7 @@ async function changePassword(user, body) {
   if (!(await bcrypt.compare(String(body.old || ''), u.pw_hash))) throw new HttpError(400, 'Current password is wrong');
   const nw = String(body.new || '');
   if (nw.length < 8) throw new HttpError(400, 'New password must be at least 8 characters');
-  if (nw === TEMP_PW || nw === String(body.old || '')) throw new HttpError(400, 'Choose a different password');
+  if (nw === OLD_TEMP_PW || nw === String(body.old || '')) throw new HttpError(400, 'Choose a different password');
   const h = await bcrypt.hash(nw, 10);
   await sql`update users set pw_hash=${h}, must_change=false where id=${user.id}`;
   await sql`delete from sessions where user_id=${user.id} and token_hash<>${user.token_hash}`;
@@ -540,10 +556,11 @@ async function createUser(user, body) {
   if (!full || !disp) throw new HttpError(400, 'Full name and display name are required');
   const role = body.role === 'admin' ? 'admin' : 'preparer';
   const tab = body.tab_id ? Number(body.tab_id) : null;
-  const h = await bcrypt.hash(TEMP_PW, 10);
+  const tmp = newTempPw(); // v24.2: random, returned once
+  const h = await bcrypt.hash(tmp, 10);
   try {
     const [u] = await db()`insert into users (username,full_name,display_name,role,tab_id,pw_hash,must_change) values (${username},${full},${disp},${role},${tab},${h},true) returning *`;
-    return userOut(u);
+    return { ...userOut(u), temp_pw: tmp };
   } catch (e) {
     if (e.code === '23505') throw new HttpError(400, 'That username already exists');
     throw e;
@@ -570,17 +587,20 @@ async function updateUser(user, id, body) {
 async function resetUser(user, id) {
   requireAdmin(user);
   const sql = db();
-  const h = await bcrypt.hash(TEMP_PW, 10);
+  const tmp = newTempPw(); // v24.2: random, returned once
+  const h = await bcrypt.hash(tmp, 10);
   const [u] = await sql`update users set pw_hash=${h}, must_change=true, failed_count=0, lock_level=0, lock_until=null where id=${id} returning *`;
   if (!u) throw new HttpError(404, 'User not found');
   await sql`delete from sessions where user_id=${id}`;
   await MFA.forgetDevices(id); // v24
-  return userOut(u);
+  await sql`delete from login_throttle where k like ${'u|%|' + u.username.toLowerCase()}`; // v24.2: a reset also clears the IP wait for that username
+  return { ...userOut(u), temp_pw: tmp };
 }
 async function unlockUser(user, id) {
   requireAdmin(user);
   const [u] = await db()`update users set failed_count=0, lock_level=0, lock_until=null where id=${id} returning *`;
   if (!u) throw new HttpError(404, 'User not found');
+  await db()`delete from login_throttle where k like ${'u|%|' + u.username.toLowerCase()}`; // v24.2
   return userOut(u);
 }
 
@@ -1210,6 +1230,9 @@ const routes = [
   ['PUT', '/pr/waive', async (x) => { requireAdmin(x.user); return PR.putWaive(x.user, x.body); }],
   ['PUT', '/pr/templates', async (x) => { requireAdmin(x.user); return PR.putTemplates(x.user, x.body); }],
   ['POST', '/pr/import', async (x) => { requireAdmin(x.user); return PR.importXlsx(x.user, x.body); }],
+  ['POST', '/pr/reveal', async (x) => { requireAdmin(x.user); return PR.prReveal(x.user, x.body, x.ip); }], // v24.2 (T4)
+  ['GET', '/pr/enc-status', async (x) => { requireAdmin(x.user); return PR.encStatus(); }], // v24.2 (T1)
+  ['POST', '/pr/encrypt-now', async (x) => { requireAdmin(x.user); return PR.encryptNow(x.user); }], // v24.2 (T1)
   ['GET', '/pr/trash', async (x) => { requireAdmin(x.user); return PR.listTrash(); }],
   ['POST', '/pr/trash/:id/restore', async (x) => { requireAdmin(x.user); return PR.restoreTrash(x.user, x.id); }],
   ['POST', '/log/:id/restore', async (x) => { requireAdmin(x.user); return restoreRow(x.user, x.id); }],
@@ -1219,13 +1242,14 @@ const routes = [
   return { method, re, keys, fn };
 });
 
-export default async function handler(req) {
+export default async function handler(req, context) {
+  const ip = (context && context.ip) || 'unknown'; // v24.2: Netlify's own value, not a header the visitor can fake
   const url = new URL(req.url);
   const path = url.pathname.replace(/^\/api/, '').replace(/\/+$/, '') || '/';
   try {
     if (req.method !== 'GET' && req.headers.get('x-tax') !== '1') throw new HttpError(403, 'Bad request');
     await ensureSchema();
-    if (path === '/login' && req.method === 'POST') return await login(req);
+    if (path === '/login' && req.method === 'POST') return await login(req, ip);
     if (path === '/health' && req.method === 'GET') return await health();
     const pm = path.match(/^\/public\/b\/([^/]+)(?:\/(ics|edit|cancel|callback))?$/); // v24
     if (pm) {
@@ -1250,7 +1274,7 @@ export default async function handler(req) {
       const body = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) ? await req.json().catch(() => ({})) : {};
       const id = p.id !== undefined ? Number(p.id) : undefined;
       if (p.id !== undefined && !Number.isInteger(id)) throw new HttpError(400, 'Bad id');
-      const out = await r.fn({ req, url, user, body, p, id });
+      const out = await r.fn({ req, url, user, body, p, id, ip });
       if (out instanceof Response) return out;
       return json(out ?? { ok: true });
     }

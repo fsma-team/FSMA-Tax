@@ -83,3 +83,8 @@ td.bk.call241,.pbk.call241{position:relative !important}
   .phtabs button{padding-left:5px !important;padding-right:5px !important;white-space:nowrap;font-size:12px !important}
   .phtabs .dot241{width:8px;height:8px;margin-left:4px}
 }
+
+/* ===== v24.2 ===== hidden payroll secrets (click = ask password) */
+.pay19 .rvm{ cursor: pointer; letter-spacing: 1px; color: #6b7785; border: 1px dashed transparent; border-radius: 3px; padding: 0 3px; margin: 0 -3px; }
+.pay19 .rvm:hover{ border-color: #c5d6e6; color: #1f5fa8; }
+.pay19 .rv-modal{ max-width: 380px; }

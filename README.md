@@ -1,5 +1,6 @@
 # First Source Tax (tax.fsma.team)
 
+v24.2: xem `addendum-v24.2.md` (bản vá bảo mật: mã hóa payroll, Show hỏi mật khẩu, mật khẩu tạm ngẫu nhiên, giới hạn đăng nhập theo IP, backup mã hóa). **Chạy `sql/18-v24.2.sql` TRƯỚC khi deploy.**
 v20: xem `addendum-v20.md` (4 theme mới, tab **Payroll & Service** cho Admin, Tools, News tự cập nhật, Records/Accounting mới). Chạy `sql/10-v20.sql` rồi file dữ liệu `11-v20-payroll-data.sql` (gửi riêng, không để trên GitHub).
 v18: xem `addendum-v18.md` (bỏ Chat, giao diện đám mây, Appt phone theo ngày, hình đại diện tab, Admin không bị khóa).
 v17: xem `addendum-v17.md` (Top producers, text cho khách, phone, Lock day).
@@ -16,7 +17,7 @@ Netlify (web + server) + Supabase (database) + GitHub (code), giống pb.fsma.te
 | Thứ tự | File | Làm gì |
 |---|---|---|
 | 1 | `01-schema.sql` | Tạo các bảng |
-| 2 | `02-seed.sql` | Tab nhân viên, 8 user (mật khẩu tạm **12345**), fees, lịch đi làm, settings |
+| 2 | `02-seed.sql` | Tab nhân viên, 8 user (mật khẩu tạm **12345**, chỉ dùng được cho lần đăng nhập đầu của bản MỚI cài, xem mục F), fees, lịch đi làm, settings |
 | 3 | `03-records-2021.sql` … `03-records-2025.sql` | Hồ sơ từng khách 2021–2025 (khoảng 19.000 dòng, chỉ 4 số SSN cuối) |
 | 4 | `04-records-daily.sql` | Số tổng theo ngày cho Records > Summary / Report |
 | 4b | `06-accounting.sql` | Tab Accounting (Cash cuối ngày, Lương) và giờ Office nhận hẹn tới 18:00 |
@@ -24,7 +25,8 @@ Netlify (web + server) + Supabase (database) + GitHub (code), giống pb.fsma.te
 | 4d | `08-v18.sql` | v18: hình đại diện tab (không bắt buộc, server tự thêm) |
 | 4e | `09-v19.sql` | v19 (xem `addendum-v19.md`) |
 | 4f | `10-v20.sql` | v20: Payroll & Service, News, theme mới (xem `addendum-v20.md`) |
-| 4g | `11-v20-payroll-data.sql` | Dữ liệu payroll (file gửi riêng – có SSN/PIN/bank, **không** upload GitHub) |
+| 4g | `11-v20-payroll-data.sql` | Dữ liệu payroll (file gửi riêng – có SSN/PIN/bank, **không** upload GitHub). Nạp xong vào Payroll & Service > Settings > Encryption bấm **Encrypt now** |
+| 4h | `18-v24.2.sql` | v24.2: bảng giới hạn đăng nhập + các bảng server từng tự tạo (từ v24.2 server không tự tạo bảng nữa) |
 | 5 | `05-fees-update.sql` | Chỉ chạy khi đã chạy `02-seed.sql` từ bản cũ: thay toàn bộ bảng Fees bằng giá mới (sẽ ghi đè giá bạn đã sửa) |
 
    Các file `03-...` khá lớn (300–380 KB). Nếu SQL Editor báo quá lớn hoặc bị đứng, chạy từ máy tính bằng Node (xem mục "Chạy file SQL lớn" bên dưới).
@@ -45,7 +47,7 @@ Rồi Deploys > Trigger deploy > Deploy project without cache > chờ **Publishe
 
 **E. Tên miền** – Netlify > Domain management > Add a domain `tax.fsma.team`. Squarespace Domains > DNS > Custom records > CNAME, Host `tax`, Data `<tên-site>.netlify.app`.
 
-**F. Đăng nhập lần đầu** – mở `https://tax.fsma.team`, đăng nhập bằng username (không phân biệt hoa thường) và mật khẩu `12345`. Hệ thống bắt đổi mật khẩu ngay (ít nhất 8 ký tự, không được là `12345`).
+**F. Đăng nhập lần đầu** – từ v24.2 mật khẩu `12345` KHÔNG đăng nhập được nữa. Cài mới: trên Netlify thêm biến `ALLOW_SEED_PW` = `1`, đăng nhập bằng username và mật khẩu `12345`, đổi mật khẩu ngay (ít nhất 8 ký tự), rồi **xóa biến `ALLOW_SEED_PW`**. Sau đó Settings > Users > Reset password cho từng người (mật khẩu tạm ngẫu nhiên, hiện một lần).
 
 | Username | Tên hiển thị | Quyền | Tab |
 |---|---|---|---|
@@ -58,7 +60,7 @@ Rồi Deploys > Trigger deploy > Deploy project without cache > chờ **Publishe
 | Trang | Trang | Preparer | (chưa có tab) |
 | Peter | Peter | Preparer | Peter |
 
-Thêm/sửa user, reset mật khẩu (về 12345), mở khóa: Settings > Users. 5 lần nhập sai thì khóa 15 phút (tăng dần tới 24 giờ). Admin không bao giờ bị khóa.
+Thêm/sửa user, reset mật khẩu (tạo mật khẩu tạm ngẫu nhiên, hiện một lần), mở khóa: Settings > Users. Đăng nhập sai 5 lần từ cùng 1 IP với cùng 1 username thì phải chờ 1, 2, 4 … tối đa 30 phút (chỉ IP đó bị chờ, người khác vẫn đăng nhập được). Tài khoản bị khóa chung chỉ khi sai 30 lần từ nhiều nơi. Admin không bao giờ bị khóa tài khoản.
 
 ## Quyền (server kiểm tra, không chỉ giấu nút)
 - **Admin**: tất cả. Settings, Reports, Records, Activity log, đổi tên/thêm/xóa tab, sửa mọi tab.

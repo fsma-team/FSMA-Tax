@@ -1,6 +1,6 @@
 // Payroll secrets (owner SSN, EFTPS PIN, password, bank, owner DL).
-// v20.1: PR_ENC_KEY is OPTIONAL. Without it values are stored as plain text (that is how sql/11 loads them).
-// With it (32 random bytes base64), new values are stored "v1:" + base64(iv 12 | tag 16 | ciphertext) and both forms are read.
+// v24.2: PR_ENC_KEY is now REQUIRED to save a secret (before: without it values were stored as plain text).
+// Values are stored "v1:" + base64(iv 12 | tag 16 | ciphertext). Old plain-text rows are still READ; Settings > Encryption > "Encrypt now" converts them.
 import crypto from 'node:crypto';
 import { env, HttpError } from './core.mjs';
 
@@ -20,12 +20,14 @@ export function enc(plain) {
   const v = plain == null ? '' : String(plain).trim();
   if (!v) return null;
   const k = key();
-  if (!k) return v; // no key set: stored as plain text (database is private; only Admin API reads it)
+  if (!k) throw new HttpError(500, 'Chưa đặt PR_ENC_KEY trên Netlify nên không lưu được SSN / PIN / password / bank / DL. Xem addendum-v24.2.md.'); // v24.2: fail closed
   const iv = crypto.randomBytes(12);
   const c = crypto.createCipheriv('aes-256-gcm', k, iv);
   const body = Buffer.concat([c.update(v, 'utf8'), c.final()]);
   return 'v1:' + Buffer.concat([iv, c.getAuthTag(), body]).toString('base64');
 }
+
+export const isEnc = (v) => String(v || '').startsWith('v1:'); // v24.2
 
 export function dec(stored) {
   if (!stored) return '';

@@ -4,7 +4,7 @@
   var token = (location.pathname.match(/\/b\/([A-Za-z0-9]+)/) || [])[1] || '';
   var D = null, panel = '', err = '', saved = '', busy = false, draft = null;
   var OFFICE = '(714) 640-6654';
-  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var icon = function (p) { return '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>'; };
   var I = {
     edit: icon('<path d="M4 20l1-4L16 5l3 3L8 19z"/>'),

@@ -1,6 +1,8 @@
 // Payroll & Service (Admin only). Data shape = the client model of the v20 mockup (public/js/pay20.js).
 import { db, HttpError, s, num, todayLA } from './core.mjs';
-import { enc, dec } from './crypt.mjs';
+import bcrypt from 'bcryptjs';
+import { enc, dec, hasKey, isEnc } from './crypt.mjs';
+import * as TH from './throttle.mjs';
 import { parseWorkbook, nkey, nice } from './primport.mjs';
 
 const PERIODS = ['Bi-weekly', 'Semi-monthly', 'Monthly', 'Quarterly'];
@@ -15,7 +17,8 @@ async function audit(sql, user, action, kind, rowId, before, after) {
   await sql`insert into pr_audit (user_name, action, kind, row_id, before, after) values (${user.display_name}, ${action}, ${kind}, ${rowId == null ? null : String(rowId)}, ${before ? sql.json(before) : null}, ${after ? sql.json(after) : null})`;
 }
 
-// ---------- read everything (secrets decrypted for admin) ----------
+// ---------- read everything ----------
+// v24.2: secrets are NOT sent any more (only has_* flags). The browser asks for them with POST /pr/reveal (password + log), see prReveal().
 export async function prData() {
   const sql = db();
   const B = await sql`select * from pr_businesses where deleted_at is null order by id`;
@@ -31,13 +34,13 @@ export async function prData() {
   const [price] = await sql`select value from settings where key = 'pr_price'`;
   const by = new Map();
   const biz = B.map((b) => {
-    const o = { id: b.id, name: b.name, type: b.type, ein: b.ein, sos: b.sos, addr: b.addr, phone: b.phone, email: b.email, owner: b.owner, ssn: dec(b.ssn_enc),
+    const o = { id: b.id, name: b.name, type: b.type, ein: b.ein, sos: b.sos, addr: b.addr, phone: b.phone, email: b.email, owner: b.owner, ssn: '', has_ssn: !!b.ssn_enc,
       formed: b.formed || '', si_due: b.si_due || '', status: b.status, links: b.links || [], payroll: null, rep: {}, formation: null, fees: {}, notes: [], pnote: '' };
     by.set(b.id, o); return o;
   });
   for (const p of P) { const o = by.get(p.business_id); if (!o) continue;
     o.payroll = { active: p.active, period: p.period, fee: n2(p.fee), fee_txt: p.fee_txt, start: p.start_txt, irs: p.irs, edd: p.edd, eddno: p.eddno,
-      pin: dec(p.pin_enc), pw: dec(p.pw_enc), pw_note: p.pw_note, routing: dec(p.routing_enc), account: dec(p.account_enc) };
+      pin: '', pw: '', routing: '', account: '', has_pin: !!p.pin_enc, has_pw: !!p.pw_enc, has_routing: !!p.routing_enc, has_account: !!p.account_enc, has_bank: !!(p.routing_enc || p.account_enc), pw_note: p.pw_note };
     o.pnote = p.note || '';
   }
   for (const k of T) { const o = by.get(k.business_id); if (!o) continue;
@@ -48,7 +51,7 @@ export async function prData() {
     const a = ((o.modes ||= {})[r.year] ||= [null, null, null, null]); a[r.q - 1] = r.mode;
   }
   for (const f of F) { const o = by.get(f.business_id); if (!o) continue;
-    o.formation = { no: f.no, date: f.date || '', boi: f.boi, si: f.si, fee: n2(f.fee), f2553: f.f2553, permit: f.permit, dl: dec(f.dl_enc), boir: f.boir };
+    o.formation = { no: f.no, date: f.date || '', boi: f.boi, si: f.si, fee: n2(f.fee), f2553: f.f2553, permit: f.permit, dl: '', has_dl: !!f.dl_enc, boir: f.boir };
   }
   for (const l of L) { const o = by.get(l.business_id); if (!o) continue;
     (o.fees[l.year] ||= []).push({ id: l.id, svc: l.svc, m: Object.fromEntries(Object.entries(l.m || {}).map(([k, v]) => [k, Number(v)])), extra: Number(l.extra) || 0, xnote: l.xnote, flags: l.flags || [], hl: l.hl || {} });
@@ -62,7 +65,7 @@ export async function prData() {
     waived: W.map((w) => w.k),
     templates: TP.map((x) => ({ id: x.id, name: x.name, en: { s: x.en_s, b: x.en_b }, vn: { s: x.vn_s, b: x.vn_b } })),
     price: price?.value || [],
-    encOk: true,
+    encOk: hasKey(),
     today: todayLA(),
   };
 }
@@ -315,4 +318,63 @@ export async function importXlsx(user, body) {
   });
   await audit(sql, user, 'import', 'xlsx', null, null, r.stats);
   return { stats: r.stats, saved: true, autoWaive: true };
+}
+
+
+// ---------- v24.2: Show (asks the password again, writes the log) ----------
+// One password entry shows every secret of ONE business. Wrong password: 5 tries -> locked + signed out (like Pub Club Keep).
+export async function prReveal(user, body, ip) {
+  const sql = db(); const bid = Number(body.bid);
+  if (!Number.isInteger(bid)) throw new HttpError(400, 'Bad id');
+  const tk = await TH.enter(ip, 'reveal:' + user.id);
+  const [u] = await sql`select pw_hash from users where id=${user.id}`;
+  if (!u || !(await bcrypt.compare(String(body.password || ''), u.pw_hash))) {
+    const locked = await TH.fail(tk);
+    await audit(sql, user, 'reveal_denied', 'biz', bid, null, null).catch(() => {});
+    if (locked) { await sql`delete from sessions where user_id=${user.id}`; throw new HttpError(401, 'Too many wrong passwords. You were signed out.'); }
+    throw new HttpError(403, 'Wrong password');
+  }
+  await TH.ok(tk);
+  const [b] = await sql`select * from pr_businesses where id=${bid} and deleted_at is null`;
+  if (!b) throw new HttpError(404, 'Không thấy business');
+  const [p] = await sql`select * from pr_payroll where business_id=${bid}`;
+  const [f] = await sql`select * from pr_formations where business_id=${bid}`;
+  const out = { ssn: dec(b.ssn_enc), pin: dec(p?.pin_enc), pw: dec(p?.pw_enc), routing: dec(p?.routing_enc), account: dec(p?.account_enc), dl: dec(f?.dl_enc) };
+  await audit(sql, user, 'reveal', 'biz', bid, null, { name: b.name, fields: Object.keys(out).filter((k) => out[k]) });
+  return out;
+}
+
+// ---------- v24.2: Encrypt now (Settings > Encryption) ----------
+const PLAIN = (c) => `${c} is not null and ${c} not like 'v1:%'`;
+export async function encStatus() {
+  const sql = db();
+  const [c] = await sql.unsafe(`select
+    (select count(*)::int from pr_businesses where ${PLAIN('ssn_enc')}) as ssn,
+    (select count(*)::int from pr_payroll where ${['pin_enc', 'pw_enc', 'routing_enc', 'account_enc'].map(PLAIN).map((x) => '(' + x + ')').join(' or ')}) as payroll,
+    (select count(*)::int from pr_formations where ${PLAIN('dl_enc')}) as dl`);
+  const tr = await sql`select id, row from pr_trash`;
+  const trash = tr.filter((r) => plainKeys(r.row).length).length;
+  const reveals = await sql`select user_name, action, row_id, after, at from pr_audit where action in ('reveal','reveal_denied') order by at desc limit 15`;
+  return { keyOk: hasKey(), plain: { ssn: c.ssn, payroll: c.payroll, dl: c.dl, trash }, reveals: reveals.map((r) => ({ who: r.user_name, action: r.action, bid: r.row_id, name: r.after?.name || '', fields: r.after?.fields || [], at: r.at })) };
+}
+const plainKeys = (o) => (o && typeof o === 'object' ? Object.entries(o).filter(([k, v]) => /_enc$/.test(k) && typeof v === 'string' && v && !isEnc(v)).map(([k]) => k) : []);
+const reenc = (v) => { const e = enc(v); if (dec(e) !== String(v).trim()) throw new HttpError(500, 'Mã hóa không khớp khi kiểm tra lại, đã dừng (chưa ghi gì thêm).'); return e; };
+export async function encryptNow(user) {
+  if (!hasKey()) throw new HttpError(400, 'Chưa đặt PR_ENC_KEY trên Netlify.');
+  const sql = db(); const done = { ssn: 0, payroll: 0, dl: 0, trash: 0 };
+  await sql.begin(async (tx) => {
+    for (const r of await tx.unsafe(`select id, ssn_enc from pr_businesses where ${PLAIN('ssn_enc')}`)) { await tx`update pr_businesses set ssn_enc=${reenc(r.ssn_enc)} where id=${r.id}`; done.ssn++; }
+    for (const r of await tx.unsafe(`select * from pr_payroll where ${['pin_enc', 'pw_enc', 'routing_enc', 'account_enc'].map(PLAIN).map((x) => '(' + x + ')').join(' or ')}`)) {
+      const v = {}; for (const c of ['pin_enc', 'pw_enc', 'routing_enc', 'account_enc']) if (r[c] && !isEnc(r[c])) v[c] = reenc(r[c]);
+      await tx`update pr_payroll set ${tx(v)} where business_id=${r.business_id}`; done.payroll++;
+    }
+    for (const r of await tx.unsafe(`select business_id, dl_enc from pr_formations where ${PLAIN('dl_enc')}`)) { await tx`update pr_formations set dl_enc=${reenc(r.dl_enc)} where business_id=${r.business_id}`; done.dl++; }
+    for (const r of await tx`select id, row from pr_trash`) {
+      const ks = plainKeys(r.row); if (!ks.length) continue;
+      const row = { ...r.row }; ks.forEach((k) => { row[k] = reenc(row[k]); });
+      await tx`update pr_trash set row=${tx.json(row)} where id=${r.id}`; done.trash++;
+    }
+  });
+  await audit(sql, user, 'encrypt_now', 'enc', null, null, done);
+  return { done, ...(await encStatus()) };
 }
