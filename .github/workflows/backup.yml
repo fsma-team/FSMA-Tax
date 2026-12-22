@@ -1,8 +1,10 @@
-# Sao lưu database Supabase.
+# Sao lưu database Supabase (v24.2: file backup được MÃ HÓA bằng gpg).
 #  - Mùa thuế (01/20 – 04/15): mỗi giờ từ 10am đến 7pm (giờ California), giữ 3 ngày.
 #  - Mỗi đêm khoảng 3 giờ sáng (cả năm): giữ 90 ngày.
 # File backup: GitHub > Actions > Daily database backup > chọn 1 lần chạy > Artifacts.
-# Cần 1 secret: SUPABASE_DB_URL = Session pooler URI (cổng 5432), xem README.
+# Cần 2 secret: SUPABASE_DB_URL = Session pooler URI (cổng 5432), xem README.
+#               BACKUP_PASSPHRASE = mật khẩu mã hóa backup. Cất ở 2 nơi ngoài GitHub: mất mật khẩu = không mở được backup.
+# Mở file backup (.sql.gz.gpg): gpg --output tax.sql.gz --decrypt tax-backup-....sql.gz.gpg   (hỏi mật khẩu), rồi giải nén tax.sql.gz
 name: Daily database backup
 on:
   schedule:
@@ -33,26 +35,34 @@ jobs:
           fi
           echo "Giờ California: $H ($MD) -> backup: $RUN, giữ $KEEP ngày"
           echo "run=$RUN" >> "$GITHUB_OUTPUT"; echo "keep=$KEEP" >> "$GITHUB_OUTPUT"
-      - name: Dump database
+      - name: Dump database (encrypted)
         if: steps.when.outputs.run == 'yes'
         env:
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
           set -o pipefail
           if [ -z "$DB_URL" ]; then echo "::error::Chưa có secret SUPABASE_DB_URL (Settings > Secrets and variables > Actions)"; exit 1; fi
+          if [ -z "$PASS" ]; then echo "::error::Chưa có secret BACKUP_PASSPHRASE (Settings > Secrets and variables > Actions). Backup không được lưu ở dạng chữ thường."; exit 1; fi
           case "$DB_URL" in *YOUR-PASSWORD*|*"["*) echo "::error::Trong SUPABASE_DB_URL còn [YOUR-PASSWORD] hoặc dấu [ ]"; exit 1;; esac
           case "$DB_URL" in *"@db."*supabase.co*) echo "::error::Đang dùng Direct connection (db.xxx.supabase.co). Hãy dùng Session pooler (aws-...pooler.supabase.com:5432)"; exit 1;; esac
           case "$DB_URL" in *:6543*) echo "::error::Đang dùng cổng 6543 (Transaction pooler). Backup cần Session pooler cổng 5432"; exit 1;; esac
-          docker pull -q postgres:17 > /dev/null
+          # Docker Hub thỉnh thoảng bị lỗi mạng tạm thời: thử lại tối đa 4 lần
+          ok=0; for i in 1 2 3 4; do if docker pull -q postgres:17 > /dev/null 2> pull.txt; then ok=1; break; fi; echo "docker pull lần $i lỗi, thử lại sau $((i*15)) giây"; sleep $((i*15)); done
+          if [ "$ok" != 1 ]; then echo "::error::Không tải được image postgres:17 từ Docker Hub (lỗi mạng của GitHub): $(tr '\n' ' ' < pull.txt | cut -c1-200). Bấm Re-run all jobs."; exit 1; fi
           if ! docker run --rm -e DB_URL postgres:17 sh -c 'psql "$DB_URL" -tAc "show server_version"' > ver.txt 2> err.txt; then
             echo "::error::Không kết nối được database: $(tr '\n' ' ' < err.txt | sed -E 's#postgres(ql)?://[^ ]+#[url]#g' | cut -c1-300)"; exit 1; fi
           echo "Supabase Postgres $(cat ver.txt)"
-          F="tax-backup-$(TZ=America/Los_Angeles date +%Y-%m-%d_%H%M).sql.gz"
-          docker run --rm -e DB_URL postgres:17 sh -c 'pg_dump "$DB_URL" --schema=public --no-owner --no-privileges' 2> err.txt | gzip -9 > "$F" || {
-            echo "::error::pg_dump lỗi: $(tr '\n' ' ' < err.txt | sed -E 's#postgres(ql)?://[^ ]+#[url]#g' | cut -c1-300)"; exit 1; }
+          F="tax-backup-$(TZ=America/Los_Angeles date +%Y-%m-%d_%H%M).sql.gz.gpg"
+          docker run --rm -e DB_URL postgres:17 sh -c 'pg_dump "$DB_URL" --schema=public --no-owner --no-privileges' 2> err.txt | gzip -9 \
+            | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 --output "$F" 3<<<"$PASS" || {
+            echo "::error::pg_dump / mã hóa lỗi: $(tr '\n' ' ' < err.txt | sed -E 's#postgres(ql)?://[^ ]+#[url]#g' | cut -c1-300)"; exit 1; }
           SIZE=$(stat -c %s "$F")
           echo "Backup $F: $SIZE bytes"
           if [ "$SIZE" -lt 2000 ]; then echo "::error::File backup quá nhỏ, có lỗi"; exit 1; fi
+          # thử mở lại bằng đúng mật khẩu và kiểm tra là gzip hợp lệ
+          if ! gpg --batch --pinentry-mode loopback --passphrase-fd 3 --decrypt "$F" 3<<<"$PASS" 2>/dev/null | gzip -t; then echo "::error::Không mở lại được file backup vừa mã hóa"; exit 1; fi
+          echo "Đã mã hóa và kiểm tra mở lại OK"
           echo "FILE=$F" >> "$GITHUB_ENV"
       - name: Save backup
         if: steps.when.outputs.run == 'yes'
