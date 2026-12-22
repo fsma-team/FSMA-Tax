@@ -40,7 +40,25 @@ async function rpc(endpoint, arg, okConflict = false) {
 
 export async function ensureFolder(folder) {
   if (!dbxOn()) return;
-  await rpc('files/create_folder_v2', { path: pathOf(folder), autorename: false }, true); // already exists = fine
+  // v25.1: best-effort. Creating a folder needs the "files.metadata.write" permission; without it Dropbox still creates the folder by itself when the first file arrives.
+  try { await rpc('files/create_folder_v2', { path: pathOf(folder), autorename: false }, true); } catch (e) { /* ignore: the upload link creates the folder */ }
+}
+
+// v25.1: staff "Test Dropbox" button: says which step fails and why (the real Dropbox message), nothing is created that stays.
+export async function dbxTest() {
+  const out = { on: dbxOn(), steps: [] };
+  if (!out.on) { out.steps.push({ step: 'env', ok: false, msg: 'DROPBOX_APP_KEY / DROPBOX_APP_SECRET / DROPBOX_REFRESH_TOKEN missing in Netlify' }); return out; }
+  const tryStep = async (step, fn) => { try { const v = await fn(); out.steps.push({ step, ok: true, msg: v || 'ok' }); return true; } catch (e) { out.steps.push({ step, ok: false, msg: e.detail || e.message }); return false; } };
+  const call = async (url, opt) => { const r = await fetch(url, opt); const t = await r.text(); if (!r.ok) { const er = new Error('HTTP ' + r.status); er.detail = 'HTTP ' + r.status + ' ' + t.slice(0, 300); throw er; } try { return JSON.parse(t); } catch { return {}; } };
+  let tk = '';
+  if (!await tryStep('1 token', async () => {
+    const d = await call('https://api.dropboxapi.com/oauth2/token', { method: 'POST', headers: { authorization: 'Basic ' + Buffer.from(env('DROPBOX_APP_KEY') + ':' + env('DROPBOX_APP_SECRET')).toString('base64'), 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: env('DROPBOX_REFRESH_TOKEN') }) });
+    tk = d.access_token; return 'scope: ' + (d.scope || '?');
+  })) return out;
+  const H = { authorization: 'Bearer ' + tk, 'content-type': 'application/json' };
+  await tryStep('2 temporary upload link', async () => { const d = await call('https://api.dropboxapi.com/2/files/get_temporary_upload_link', { method: 'POST', headers: H, body: JSON.stringify({ commit_info: { path: pathOf('_test', 'test.txt'), mode: 'add', autorename: true, mute: true }, duration: 300 }) }); return d.link ? 'link ok' : 'no link'; });
+  await tryStep('3 create folder (optional)', async () => { const d = await call('https://api.dropboxapi.com/2/files/create_folder_v2', { method: 'POST', headers: H, body: JSON.stringify({ path: pathOf('_test'), autorename: false }) }).catch((e) => { if (/path\/conflict/.test(e.detail || '')) return {}; throw e; }); return 'ok'; });
+  return out;
 }
 export async function uploadLink(folder, file) {
   if (!dbxOn()) return null;

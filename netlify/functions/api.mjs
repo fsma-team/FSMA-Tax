@@ -11,6 +11,7 @@ import { SCHEMA_V20 } from '../lib/schema20.mjs';
 import { SCHEMA_V24 } from '../lib/schema24.mjs'; // v24
 import * as PUB from '../lib/pub.mjs';
 import * as UP from '../lib/uploads.mjs'; // v25
+import { dbxTest } from '../lib/dropbox.mjs'; // v25.1
 import { SCHEMA_V25 } from '../lib/schema25.mjs'; // v25
 import * as MFA from '../lib/mfa.mjs';
 import * as TH from '../lib/throttle.mjs'; // v24.2
@@ -1193,6 +1194,7 @@ const routes = [
   ['POST', '/my/mfa/codes', async (x) => { requireAdmin(x.user); return { codes: await MFA.makeCodes(x.user.id) }; }],
   ['POST', '/users/:id/mfa-reset', (x) => { requireAdmin(x.user); return MFA.resetMfa(x.user, x.id); }],
   ['GET', '/uploads', () => UP.listUploads()], // v25
+  ['GET', '/uploads/dropbox-test', async (x) => { requireAdmin(x.user); return dbxTest(); }], // v25.1
   ['GET', '/uploads/new', async () => ({ n: await UP.newCount() })],
   ['GET', '/uploads/booking', (x) => UP.bookingInfo(String(x.url.searchParams.get('token') || ''))],
   ['GET', '/uploads/link', (x) => UP.linkOf2(x.url.searchParams.get('token'))],

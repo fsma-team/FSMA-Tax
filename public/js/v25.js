@@ -45,13 +45,13 @@
     var pages = Math.max(1, Math.ceil(U.history.length / PAGE)); if (U.page >= pages) U.page = pages - 1;
     var from = U.page * PAGE, rows = U.history.slice(from, from + PAGE);
     var h = '<div class="up25">' + (U.demo ? '<div class="demo">Dropbox chưa nối (thiếu DROPBOX_… trên Netlify): trang khách chạy thử, file chưa lên Dropbox.</div>' : '') +
-      '<div class="bar25"><span class="sp"></span><button class="btn pri" data-up="send">+ Send upload link</button></div>' +
-      '<div class="h25">Document uploads <span class="n">' + S.upNew + ' new</span><small>history of the last 15 days · NEW = uploaded in the last 2 days</small></div>';
+      '<div class="bar25"><button class="btn sm" data-up="test">Test Dropbox</button><span class="sp"></span><button class="btn pri" data-up="send">+ Send upload link</button></div>' +
+      '<div id="dbxres25" class="dbxres25"></div><div class="h25">Document uploads <span class="n">' + S.upNew + ' new</span><small>NEW = the last 2 days</small></div>';
     h += rows.length ? '<table class="t25"><tr><th>Client</th><th>Source</th><th class="num">Files</th><th>Date uploaded</th><th>Note from client</th><th>Folder name</th></tr>' + rows.map(function (r) {
       return '<tr><td><b>' + esc(r.client) + '</b>' + (r.isNew ? '<span class="newm">NEW</span>' : '') + '</td><td class="src">' + esc(r.source) + '</td><td class="num">' + r.files + '</td><td class="src">' + shortTs(r.at) + '</td><td class="nt">' + (r.note ? esc(r.note) : '<span class="muted">—</span>') + '</td><td>' + esc(r.folder) + '</td></tr>';
     }).join('') + '</table>' : none('No uploads in the last 15 days.');
     if (U.history.length > PAGE) h += '<div class="pager25"><span>' + (from + 1) + '–' + Math.min(U.history.length, from + PAGE) + ' of ' + U.history.length + '</span><button class="btn sm" data-up="prev"' + (U.page === 0 ? ' disabled' : '') + '>Prev</button><button class="btn sm" data-up="next"' + (U.page >= pages - 1 ? ' disabled' : '') + '>Next</button></div>';
-    h += '<div class="h25 wt">Waiting for files <span class="n g">' + U.total + '</span><small>link sent, nothing uploaded yet · latest 10 · a row leaves this list after 15 days or when the client uploads</small></div>';
+    h += '<div class="h25 wt">Waiting for files <span class="n g">' + U.total + '</span><small>link sent with nothing uploaded the past 15 days</small></div>';
     h += U.waiting.length ? '<table class="t25"><tr><th>Client</th><th>Phone</th><th>Link sent</th><th>Link will die on</th><th></th></tr>' + U.waiting.map(function (r) {
       return '<tr><td><b>' + esc(r.client) + '</b></td><td class="src">' + esc(r.phone) + '</td><td class="src">' + mdyy(r.sent) + ' · ' + esc(r.via || '—') + '</td><td class="src">' + mdyy(r.dies) + '</td><td class="act"><button class="btn sm" data-up-resend="' + esc(r.token) + '" data-via="' + esc(r.via) + '">Resend link</button><button class="btn sm" data-up-copy="' + esc(r.token) + '">Copy link</button></td></tr>';
     }).join('') + '</table>' : none('Nothing waiting.');
@@ -96,6 +96,7 @@
   document.addEventListener('click', function (e) {
     var t = e.target.closest && e.target.closest('[data-up], [data-up-resend], [data-up-copy]'); if (!t) return;
     if (t.getAttribute('data-up') === 'send') return openSend();
+    if (t.getAttribute('data-up') === 'test') { var bx = document.getElementById('dbxres25'); if (bx) bx.textContent = 'Testing…'; api('GET', '/uploads/dropbox-test').then(function (r) { if (bx) bx.innerHTML = r.steps.map(function (s) { return '<div class="' + (s.ok ? 'ok' : 'bad') + '">' + (s.ok ? '✓ ' : '✗ ') + esc(s.step) + ' — ' + esc(s.msg) + '</div>'; }).join(''); }).catch(function (er) { if (bx) bx.textContent = (er && er.message) || 'Error'; }); return; }
     if (t.getAttribute('data-up') === 'prev') { S.up.page = Math.max(0, S.up.page - 1); return renderKeep(); }
     if (t.getAttribute('data-up') === 'next') { S.up.page++; return renderKeep(); }
     var tk = t.getAttribute('data-up-resend') || t.getAttribute('data-up-copy');
