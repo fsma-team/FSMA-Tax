@@ -174,7 +174,7 @@
       '<div class="chks"><label class="biz19" id="bbizR"><input type="checkbox" id="bbiz"' + (b.biz ? ' checked' : '') + '> <b>Business?</b></label>' + (smsOn() ? '<label><input type="checkbox" id="bsms"' + (b.sms === false ? '' : ' checked') + '> Text client</label>' : '') + '</div>' +
       '<div class="pchg" id="pchg"><span>Phone changed.</span><button type="button" class="btn sm pri" id="btxt">Text booking link to new number</button></div>' +
       '<div class="dup19" id="bdup" hidden></div>' +
-      (ex && b.tk ? '<div class="sec" id="bdocs"></div><div class="sec" id="btexts"></div><div id="bhist"></div>' : '') +
+      (ex && b.tk ? '<div class="sec" id="bdocs"></div><div class="sec" id="bemail"></div><div class="sec" id="btexts"></div><div id="bhist"></div>' : '') +
       '<div class="err" id="berr"></div><div class="stk"><div class="row-end">' + (ex ? '<button class="btn del" id="bdel">Delete this appt</button><span style="flex:1"></span>' : '') + '<button class="btn" id="bc">Cancel</button><button class="btn pri" id="bsv">Save</button></div></div></div></div>';
 
     function bizShow() { var on = bizAllowed(p[0], $('#bs') ? $('#bs').value : ''); $('#bbizR').style.display = on ? '' : 'none'; if (!on) $('#bbiz').checked = false; }
@@ -218,23 +218,27 @@
     $('#btxt').onclick = function () { textAfter = true; $('#bsv').click(); };
     if (!(ex && b.tk)) return;
 
-    // Documents
+    // Email upload link: its own block (not part of the Documents card), drawn at once so nothing jumps
+    $('#bemail').innerHTML = '<div class="emrow25"><input type="email" id="bem" placeholder="Client email" value="' + esc(b.em || '') + '"><button type="button" class="btn" id="bemb">Email upload link</button></div>' +
+      '<div class="empanel25" id="bemp"><div class="rowc"><input type="text" id="bsub"><button type="button" class="btn sm" id="bcs">Copy subject</button></div><textarea id="bbody"></textarea><div class="rowc"><button type="button" class="btn sm pri" id="bcb">Copy message</button><span class="mut">Email saved to this booking ✓</span></div></div>';
+    $('#bemb').onclick = function () {
+      var v = $('#bem').value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) { toast('Type the client\'s email first', true); $('#bem').focus(); return; }
+      api('POST', '/uploads/email', { token: b.tk, email: v }).then(function (r) { var x = emailTpl(b.n, r.link); $('#bsub').value = x.subj; $('#bbody').value = x.body; $('#bemp').classList.add('on'); b.em = v; var s = S.bookings[k]; if (s) s.em = v; toast('Email saved to this booking'); }).catch(fail);
+    };
+    $('#bcs').onclick = function () { copyText($('#bsub').value); var t = this; t.textContent = 'Copied ✓'; setTimeout(function () { t.textContent = 'Copy subject'; }, 2000); };
+    $('#bcb').onclick = function () { copyText($('#bbody').value); var t = this; t.textContent = 'Copied ✓'; setTimeout(function () { t.textContent = 'Copy message'; }, 2000); };
+
+    // Documents card: a placeholder of the same height shows at once (the count comes from the week list), the details fill in when the server answers
+    $('#bdocs').innerHTML = '<div class="dcard25"><div class="dh25">' + CLIP + '<b>' + (b.up ? b.up + ' file' + (b.up > 1 ? 's' : '') : 'Documents') + '</b><span class="mut">loading…</span></div></div>';
     api('GET', '/uploads/booking?token=' + encodeURIComponent(b.tk)).then(function (d) {
       var box = $('#bdocs'); if (!box) return;
       var mdp = function (ts) { return md2(ts); };
       box.innerHTML = '<div class="dcard25"><div class="dh25">' + CLIP + '<b>' + (d.nfiles ? d.nfiles + ' file' + (d.nfiles > 1 ? 's' : '') : 'No files yet') + '</b><span class="mut">' + (d.last ? 'uploaded ' + shortTs(d.last) + ' · ' : '') + (d.until ? (d.expired ? 'Link expired ' : 'Link active until ') + mdp(d.until) : '') + '</span></div>' +
         (d.note ? '<div class="nbox25"><span class="k">Note from client</span>' + esc(d.note) + '</div>' : '') +
-        (d.folder ? '<div class="fnb25"><span class="k">Folder</span>' + esc(d.folder) + '</div>' : '') +
-        '<div class="emrow25"><input type="email" id="bem" placeholder="Client email" value="' + esc(d.email) + '"><button type="button" class="btn" id="bemb">Email upload link</button></div>' +
-        '<div class="empanel25" id="bemp"><div class="rowc"><input type="text" id="bsub"><button type="button" class="btn sm" id="bcs">Copy subject</button></div><textarea id="bbody"></textarea><div class="rowc"><button type="button" class="btn sm pri" id="bcb">Copy message</button><span class="mut">Email saved to this booking ✓</span></div></div></div>';
-      $('#bemb').onclick = function () {
-        var v = $('#bem').value.trim();
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) { toast('Type the client\'s email first', true); $('#bem').focus(); return; }
-        api('POST', '/uploads/email', { token: b.tk, email: v }).then(function (r) { var x = emailTpl(b.n, r.link); $('#bsub').value = x.subj; $('#bbody').value = x.body; $('#bemp').classList.add('on'); b.em = v; var s = S.bookings[k]; if (s) s.em = v; toast('Email saved to this booking'); }).catch(fail);
-      };
-      $('#bcs').onclick = function () { copyText($('#bsub').value); var t = this; t.textContent = 'Copied ✓'; setTimeout(function () { t.textContent = 'Copy subject'; }, 2000); };
-      $('#bcb').onclick = function () { copyText($('#bbody').value); var t = this; t.textContent = 'Copied ✓'; setTimeout(function () { t.textContent = 'Copy message'; }, 2000); };
-    }).catch(function () {});
+        (d.folder ? '<div class="fnb25"><span class="k">Folder</span>' + esc(d.folder) + '</div>' : '') + '</div>';
+      var em = $('#bem'); if (em && !em.value && d.email) em.value = d.email;
+    }).catch(function () { var m2 = $('#bdocs .mut'); if (m2) m2.textContent = ''; });
 
     // Texts: history + Resend text
     var drawTexts = function (list) {

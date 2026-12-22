@@ -39,8 +39,12 @@ export function folderFor(u, bk, firstDay) {
 // ---------- link rows ----------
 async function getLink(sql, token) {
   if (!/^[A-Za-z0-9]{6,20}$/.test(token)) throw new HttpError(404, 'Not found');
-  const [l] = await sql`select token, data, appt_at, status from booking_links where token=${token}`;
-  let [u] = await sql`select * from upload_links where token=${token}`;
+  // v25.1: both lookups at once (each round trip to the database costs time)
+  const [[l], [u0]] = await Promise.all([
+    sql`select token, data, appt_at, status from booking_links where token=${token}`,
+    sql`select * from upload_links where token=${token}`,
+  ]);
+  let u = u0;
   if (!u && l) { // first time this appointment's link is opened or asked about
     const d = l.data || {};
     await sql`insert into upload_links (token, kind, client, phone, email, expires_at)
@@ -49,8 +53,11 @@ async function getLink(sql, token) {
   }
   if (!u) throw new HttpError(404, 'Not found');
   if (u.kind === 'appt' && l) { // the appointment may have moved: the link follows it
-    const [x] = await sql`update upload_links set expires_at = ${l.appt_at}::timestamptz + ${DAYS_LINK + ' days'}::interval where token=${token} returning expires_at`;
-    u.expires_at = x.expires_at;
+    const want = new Date(new Date(l.appt_at).getTime() + DAYS_LINK * 86400000);
+    if (Math.abs(want.getTime() - new Date(u.expires_at).getTime()) > 1000) {
+      const [x] = await sql`update upload_links set expires_at = ${l.appt_at}::timestamptz + ${DAYS_LINK + ' days'}::interval where token=${token} returning expires_at`;
+      u.expires_at = x.expires_at;
+    }
     u.apptDay = l.data?.day; u.apptSlot = l.data?.slot;
   }
   u.expired = new Date(u.expires_at).getTime() < Date.now();
@@ -164,9 +171,11 @@ export async function bookingInfo(token) {
   const sql = db();
   const u = await getLink(sql, String(token || '')).catch(() => null);
   if (!u) return { nfiles: 0 };
-  const [b] = await sql`select day, client, phone, email from bookings where token=${token}`;
-  const [n] = await sql`select text from upload_notes where token=${token} order by id desc limit 1`;
-  const notes = (await sql`select count(*)::int as c from upload_notes where token=${token}`)[0].c;
+  const [[b], [n], [{ c: notes }]] = await Promise.all([ // v25.1: three lookups at once
+    sql`select day, client, phone, email from bookings where token=${token}`,
+    sql`select text from upload_notes where token=${token} order by id desc limit 1`,
+    sql`select count(*)::int as c from upload_notes where token=${token}`,
+  ]);
   return {
     nfiles: u.nfiles, last: u.last_upload_at, until: u.expires_at, expired: u.expired, note: n ? n.text : '', notes,
     folder: u.folder || (b ? folderFor(u, b) : ''), email: (b && b.email) || u.email || '', link: uploadLinkOf(token),
