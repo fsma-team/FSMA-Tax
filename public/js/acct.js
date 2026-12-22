@@ -136,7 +136,7 @@ function staffOf(id){return S.acct.staff.filter(function(x){return x.id===id})[0
 function pagePay(){
   var A=S.acct,p=curPeriod();
   var h='<div class="ctl-row"><span class="muted">Period:</span><span class="plist">'+A.periods.map(function(x){return '<button class="btn sm'+(p&&x.id===p.id?' on':'')+'" data-per="'+x.id+'">'+perLabel(x)+'</button>'}).join("")+'</span><button class="btn pri sm" id="newPer">+ Period mới</button></div>';
-  if(!p)return h+'<div class="muted">Chưa có period nào. Bấm <b>+ Period mới</b> để bắt đầu.</div>';
+  if(!p)return h+'<div class="muted">Chưa có period nào.</div>';
   h+='<div class="ctl-row small"><label>Từ <input type="date" id="perS" value="'+p.start+'"></label><label>Đến <input type="date" id="perE" value="'+p.end+'"></label><button class="btn sm del" id="perDel">Xóa period</button></div>';
   var list=A.staff.filter(function(st){return st.active||payRow(p.id,st.id)});
   var H=0,W=0,B=0;

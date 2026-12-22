@@ -44,9 +44,7 @@
     if (!U.history) return '<div class="up25"><div class="none">Đang tải…</div></div>';
     var pages = Math.max(1, Math.ceil(U.history.length / PAGE)); if (U.page >= pages) U.page = pages - 1;
     var from = U.page * PAGE, rows = U.history.slice(from, from + PAGE);
-    var h = '<div class="up25">' + (U.demo ? '<div class="demo">Dropbox chưa nối (thiếu DROPBOX_… trên Netlify): trang khách chạy thử, file chưa lên Dropbox.</div>' : '') +
-      '<div class="bar25"><button class="btn sm" data-up="test">Test Dropbox</button><span class="sp"></span><button class="btn pri" data-up="send">+ Send upload link</button></div>' +
-      '<div id="dbxres25" class="dbxres25"></div><div class="h25">Document uploads <span class="n">' + S.upNew + ' new</span><small>NEW = the last 2 days</small></div>';
+    var h = '<div class="up25"><div class="h25">Document uploads <span class="n">' + S.upNew + ' new</span><small>NEW = the last 2 days</small></div>';
     h += rows.length ? '<table class="t25"><tr><th>Client</th><th>Source</th><th class="num">Files</th><th>Date uploaded</th><th>Note from client</th><th>Folder name</th></tr>' + rows.map(function (r) {
       return '<tr><td><b>' + esc(r.client) + '</b>' + (r.isNew ? '<span class="newm">NEW</span>' : '') + '</td><td class="src">' + esc(r.source) + '</td><td class="num">' + r.files + '</td><td class="src">' + shortTs(r.at) + '</td><td class="nt">' + (r.note ? esc(r.note) : '<span class="muted">—</span>') + '</td><td>' + esc(r.folder) + '</td></tr>';
     }).join('') + '</table>' : none('No uploads in the last 15 days.');
@@ -95,6 +93,7 @@
   // ---------- clicks on the Uploads tab ----------
   document.addEventListener('click', function (e) {
     var t = e.target.closest && e.target.closest('[data-up], [data-up-resend], [data-up-copy]'); if (!t) return;
+    if (t.hasAttribute('data-up') && !/^(send|test|prev|next)$/.test(t.getAttribute('data-up'))) return; // v25.4: Settings tab-order arrows also use data-up="<number>"
     if (t.getAttribute('data-up') === 'send') return openSend();
     if (t.getAttribute('data-up') === 'test') { var bx = document.getElementById('dbxres25'); if (bx) bx.textContent = 'Testing…'; api('GET', '/uploads/dropbox-test').then(function (r) { if (bx) bx.innerHTML = r.steps.map(function (s) { return '<div class="' + (s.ok ? 'ok' : 'bad') + '">' + (s.ok ? '✓ ' : '✗ ') + esc(s.step) + ' — ' + esc(s.msg) + '</div>'; }).join(''); }).catch(function (er) { if (bx) bx.textContent = (er && er.message) || 'Error'; }); return; }
     if (t.getAttribute('data-up') === 'prev') { S.up.page = Math.max(0, S.up.page - 1); return renderKeep(); }
@@ -262,11 +261,69 @@
 
   // v25.2: click on the dark area outside the box = close without saving (appointment popup and Send upload link)
   var _dn = false;
-  document.addEventListener('mousedown', function (e) { _dn = !!(e.target.classList && e.target.classList.contains('modal') && e.target.querySelector('.bk25, .sd25')); }, true);
+  document.addEventListener('mousedown', function (e) { _dn = !!(e.target.classList && e.target.classList.contains('modal') && e.target.querySelector('.bk25, .sd25, .ws25')); }, true);
   document.addEventListener('mouseup', function (e) {
-    if (_dn && e.target.classList && e.target.classList.contains('modal') && e.target.querySelector('.bk25, .sd25')) { var host = e.target.parentNode; if (host) host.innerHTML = ''; }
+    if (_dn && e.target.classList && e.target.classList.contains('modal') && e.target.querySelector('.bk25, .sd25, .ws25')) { var host = e.target.parentNode; if (host) host.innerHTML = ''; }
     _dn = false;
   }, true);
+
+
+  // ================= v25.4 =================
+  // zodiac / "Nhịp hôm nay" / Quick reading removed from Home
+  window.MECHIPS21 = function () { return ''; };
+  pulseHtml = function () { return ''; };
+
+  // keep the scroll position when only the sub-tab / state of the same page changes (Appointment tabs, Fees, Reports, Settings, Accounting …)
+  var _render25 = render, _lastPage25 = null;
+  render = function () {
+    var same = _lastPage25 === S.page, y = window.scrollY, x = window.scrollX;
+    var r = _render25.apply(this, arguments);
+    _lastPage25 = S.page;
+    if (same && (y || x)) window.scrollTo(x, y);
+    return r;
+  };
+
+  // Appointment header: [View Office Work Schedule] [+ Send upload link]; tabs Office · Daniel · Peter | Document Uploads · Called Request
+  var IC_CAL = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+  var IC_SEND = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>';
+  var HBTNS = '<div class="hbtns25"><button class="btn" data-hb="ws">View Office Work Schedule</button><button class="btn pri" data-up="send">+ Send upload link</button></div>';
+  var btnRe = function (n) { return new RegExp('<button class="btn[^"]*" data-sub="' + n + '">[\\s\\S]*?<\\/button>'); };
+  function fixAppt(h) {
+    h = h.replace(/<span class="smschip21[\s\S]*?<\/span>/, '').replace(/<span class="tw21">[^<]*<\/span>/, '');
+    h = h.replace(/(<div class="page-head ah21">[\s\S]*?<\/h1><\/div>)(<\/div>)/, function (m, a, b) { return a + HBTNS + b; });
+    h = h.replace(btnRe('Work Schedule'), '');
+    var up = h.match(btnRe('Uploads')), cl = h.match(btnRe('Called')), add = '';
+    if (up) { h = h.replace(up[0], ''); add += up[0].replace('class="btn', 'class="btn sep25'); }
+    if (cl) { h = h.replace(cl[0], ''); add += cl[0]; }
+    var pe = h.match(btnRe('Peter'));
+    return pe ? h.replace(pe[0], function () { return pe[0] + add; }) : h;
+  }
+  function fixPhone(h) {
+    var re = /<div class="pat"><div class="phtabs">[\s\S]*?<\/div>(<button class="btn pri" id="apAdd">[^<]*<\/button>)?<\/div>/, m = h.match(re);
+    if (!m) return h;
+    var om = m[0].match(/data-sub="Office">([\s\S]*?)<\/button>/), on = S.apptSub, c = function (n) { return on === n ? ' class="on"' : ''; };
+    var seg = '<div class="seg25"><div class="sg">' + ['Office', 'Daniel', 'Peter'].map(function (n) { return '<button' + c(n) + ' data-sub="' + n + '">' + (n === 'Office' && om ? om[1] : n) + '</button>'; }).join('') + '</div>' + (m[1] || '') + '</div>';
+    var sub = '<div class="sub25"><button' + c('Uploads') + ' data-sub="Uploads">Document Uploads' + (S.upNew ? '<span class="n25">' + S.upNew + '</span>' : '') + '</button><button' + c('Called') + ' data-sub="Called">Called Request</button></div>';
+    var acts = '<div class="acts25"><button data-hb="ws">' + IC_CAL + 'Work Schedule</button><button class="pri" data-up="send">' + IC_SEND + 'Send upload link</button></div>';
+    return h.replace(re, function () { return '<div class="pat25">' + seg + sub + acts + '</div>'; });
+  }
+  var _pa4 = pageAppt; pageAppt = function () { return fixAppt(_pa4()); };
+  var _ph4 = phoneAppt; phoneAppt = function () { return fixPhone(_ph4()); };
+
+  // read-only popup: this period + next period
+  function openWs() {
+    var dk = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'], dn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], today = todayISO(), h = '';
+    (S.sched || []).slice().sort(function (a, b) { return a.start < b.start ? -1 : 1; }).filter(function (p) { return p.end >= today; }).slice(0, 2).forEach(function (p) {
+      var tag = (today >= p.start && today <= p.end) ? 'This period' : 'Next period';
+      h += '<div class="per"><b>' + md(p.start) + ' – ' + mdy(p.end) + '</b><span class="tag">' + tag + '</span></div><div class="hrs">Mon–Fri ' + esc(p.week) + ' · Sat ' + esc(p.sat) + (p.sun ? ' · Sun ' + esc(p.sun) : '') + '</div><div class="wrap"><table class="t2 sch"><tr><th></th>' + dn.map(function (d) { return '<th>' + d + '</th>'; }).join('') + '</tr>' +
+        p.rows.map(function (r) { return '<tr><td><b>' + esc(r.n) + '</b>' + (r.hrs ? ' <span class="muted small">' + esc(r.hrs) + '</span>' : '') + (r.note ? ' <span class="muted small">' + esc(r.note) + '</span>' : '') + '</td>' + dk.map(function (k, ki) { return k in r.days ? '<td class="on">' + dn[ki] + (r.days[k] ? '<small>' + esc(r.days[k]) + '</small>' : '') + '</td>' : '<td></td>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
+    });
+    $('#modalHost').innerHTML = '<div class="modal"><div class="box ws25"><h3>Office Work Schedule</h3>' + (h || '<div class="muted">No schedule yet.</div>') + '<div class="row-end" style="margin-top:12px"><button class="btn" data-hb="wsx">Close</button></div></div></div>';
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('[data-hb]'); if (!t) return;
+    if (t.getAttribute('data-hb') === 'ws') openWs(); else $('#modalHost').innerHTML = '';
+  });
 
   // v25.2: wake the server and its database connection while the page / login screen is still loading
   try { fetch('/api/warm', { credentials: 'same-origin', cache: 'no-store' }).catch(function () {}); } catch (e) { /* ignore */ }

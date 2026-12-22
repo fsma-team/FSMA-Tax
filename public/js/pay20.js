@@ -429,7 +429,7 @@ const inPay = (t) => !!(t && t.closest && (t.closest('.pay19') || (S.page === 'p
 
 document.addEventListener('click', (e) => {
   const t = e.target; if (!inPay(t)) return;
-  const lk = t.closest('a[href^="#/p/"]'); if (lk && !t.closest('[data-biz]')) { e.preventDefault(); $$('.pay19.ovw').forEach((o) => { if (lk.closest('.ovw') === o) o.remove(); }); if (lk.dataset.ftGo) feeTab = lk.dataset.ftGo; go(lk.getAttribute('href').slice(4)); window.scrollTo(0, 0); return; }
+  const lk = t.closest('a[href^="#/p/"]'); if (lk && !t.closest('[data-biz]')) { e.preventDefault(); $$('.pay19.ovw').forEach((o) => { if (lk.closest('.ovw') === o) o.remove(); }); if (lk.dataset.ftGo) feeTab = lk.dataset.ftGo; const y25 = window.scrollY; go(lk.getAttribute('href').slice(4)); window.scrollTo(0, lk.closest('#sheets') ? y25 : 0); return; } // v25.4: switching the sub-tab at the top keeps the scroll position
   const cpx = t.closest('[data-copy]'); if (cpx) { e.preventDefault(); navigator.clipboard?.writeText(cpx.dataset.copy).catch(() => {}); $$('.copied-t').forEach((x) => x.remove()); cpx.classList.add('copied'); const m = document.createElement('span'); m.className = 'copied-t'; m.textContent = 'Copied ✓'; cpx.after(m); setTimeout(() => { cpx.classList.remove('copied'); m.remove(); }, 2000); return; }
   const rvh = t.closest('[data-rvhide]'); if (rvh) { e.preventDefault(); hideSecrets(byId[rvh.dataset.rvhide]); refreshBiz(+rvh.dataset.rvhide); return; }
   const rvm = t.closest('[data-rv]'); if (rvm) { e.preventDefault(); askReveal(+rvm.dataset.rv); return; }
@@ -574,7 +574,7 @@ function HOME() {
   ])}</div></div>
   <div class="news"><div class="news-h">This week in payroll <span class="nw-auto">${NEWS && NEWS.last ? md(String(NEWS.last).slice(0, 10)) : ''}</span></div>
     ${NI.length ? `<div class="news-g">${NI.map((n) => `<a class="nw" href="${esc(n.url)}" target="_blank" rel="noopener"><span class="nw-s">${ti()}${esc(n.src)}${n.date ? ' · ' + esc(n.date) : ''}</span><b>${esc(n.title)}</b><span class="nw-t">${esc(n.txt)}</span><span class="nw-go">Read ↗</span></a>`).join('')}</div>`
-    : `<div class="muted small" style="padding:6px 0">${NEWS ? 'Chưa có tin · tự lấy mỗi thứ Hai (Settings › News › Pull now)' : 'Đang tải…'}</div>`}</div>
+    : `<div class="muted small" style="padding:6px 0">${NEWS ? '' : 'Đang tải…'}</div>`}</div>
   <div class="grid2">
     <div class="card"><div class="card-head"><h2>Not received yet</h2>${wv.length ? `<button class="link small" data-pa="waived">${showWaived ? 'Ẩn' : 'Xem'} đã waive (${wv.length})</button>` : ''}</div>
       ${due.length ? `<table class="t"><tbody>${due.map((o) => `<tr class="click" data-biz="${o.b.id}"><td class="pc ${o.b.payroll && o.b.payroll.active ? 'pc-' + o.b.payroll.period : 'pc-Other'}" style="width:6px;padding:0"></td><td class="name-cell">${esc(o.b.name)}</td><td class="small muted">${dueTxt21(o.items.filter((i) => !i.waived))}</td><td class="right num late">${usd(o.total)}</td><td class="right"><button class="link" data-waive="${o.b.id}">Waive</button></td></tr>`).join('')}</tbody></table>` : '<div class="muted" style="padding:6px 0">All received ✓</div>'}

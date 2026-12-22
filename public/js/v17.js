@@ -121,7 +121,7 @@ function bindSmsSettings(){
 S.pSet=null;S.todayBk=null;
 function myTabObj(){return sById(myTab())}
 function buildPhoneShell(){
-  $("#root").innerHTML='<div class="ptop"><div class="brand">'+BRAND_SVG+'First Source<span>'+S.season+'</span></div><span class="pwho" id="welcome"></span><button class="burger" id="burger" aria-label="Menu">☰</button></div>'+
+  $("#root").innerHTML='<div class="ptop"><div class="brand">'+BRAND_SVG+'First Source<span>Tax season</span></div><span class="pwho" id="welcome"></span><button class="burger" id="burger" aria-label="Menu">☰</button></div>'+
     '<div class="page phone" id="page"></div><div class="pbar" id="pbar"></div><div id="pmenu"></div><div id="modalHost"></div><span id="nav" hidden></span><span id="sheets" hidden></span>';
   $("#burger").onclick=function(){togglePMenu()};
 }
@@ -152,7 +152,7 @@ function phoneRender(p,pg){
   if(sById(p)){pg.innerHTML=phoneTab(p);bindPhoneTab(p);return true}
   if(p==="psearch"){pg.innerHTML='<div class="psrch"><input type="text" id="gq" placeholder="4 số cuối SSN hoặc tên khách" autocomplete="off"><button class="btn pri" id="gbtn">Search</button></div>';$("#gbtn").onclick=runSearch;$("#gq").onkeydown=function(e){if(e.key==="Enter")runSearch()};$("#gq").focus();return true}
   if(p==="settings"){
-    if(!S.pSet){var subs=[["users","Users & quyền"],["tabs","Tab nhân viên"],["appt","Appointment & Blackout"],["sched","Work Schedule"],["fees","Fees"],["sms","Customer messages"],["log","Activity log"],["backup","Backup"]];
+    if(!S.pSet){var subs=[["users","Users & quyền"],["tabs","Tab nhân viên"],["appt","Appointment & Blackout"],["sched","Work Schedule"],["fees","Fees"],["sms","Customer messages"],["log","Activity log"],["backup","Backup"],["dbx","Dropbox"]];
       pg.innerHTML='<div class="phd"><b>Settings</b></div><div class="fl"><span>Thông báo trên Homepage</span><div class="srow"><input type="text" id="nt" value="'+esc(S.notice)+'" style="flex:1"><button class="btn pri sm" id="nsv">Lưu</button></div></div><div class="slist">'+subs.map(function(x){return '<button data-ps="'+x[0]+'">'+x[1]+'<span>'+(x[0]==="sms"?(smsOn()?"bật":"tắt")+" ":"")+'›</span></button>'}).join("")+'</div>';
       $("#nsv").onclick=function(){api("PUT","/settings/notice",{value:$("#nt").value}).then(function(d){S.notice=d.value;toast("Đã lưu thông báo")}).catch(fail)};
       $$("[data-ps]").forEach(function(b){b.onclick=function(){S.pSet=S.setSub=b.getAttribute("data-ps");if(S.setSub==="log")loadLog();render();window.scrollTo(0,0)}});

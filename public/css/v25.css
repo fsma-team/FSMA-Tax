@@ -107,3 +107,43 @@ body[data-style=math] .h25 small{font-family:'Segoe UI',system-ui,sans-serif}
 .sd25 .pnl{min-height:0;margin-top:8px}.sd25 textarea{min-height:128px}
 .sd25 .pv2{margin-top:10px}.sd25 .row-end{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
 .sd25 [hidden]{display:none !important}
+
+/* ===== v25.4: Appointment header buttons, tab groups (underline style), Work Schedule popup, phone tabs, narrower news cards ===== */
+.appt21 .hbtns25{display:flex;gap:8px;align-items:center}
+.appt21 .hbtns25 .btn{border-radius:20px;padding:6px 14px;font-size:13.5px;font-weight:600;border:1px solid var(--t3,#cfd8d3);background:#fff;color:var(--tink,#243447);cursor:pointer;white-space:nowrap}
+.appt21 .hbtns25 .btn.pri{background:var(--link,#1a5fb4);border-color:var(--link,#1a5fb4);color:#fff}
+body[data-style] .appt21 .abar21{gap:4px;align-items:flex-end}
+/* group 1: calendars = airy text tabs, blue underline on the active one */
+body[data-style] .appt21 .abar21 > .btn.btn[data-sub=Office],body[data-style] .appt21 .abar21 > .btn.btn[data-sub=Daniel],body[data-style] .appt21 .abar21 > .btn.btn[data-sub=Peter]{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:6px 6px;margin:0 10px 0 0;color:#6b7682;font-weight:600;font-size:15px;box-shadow:none}
+body[data-style] .appt21 .abar21 > .btn.btn.on[data-sub=Office],body[data-style] .appt21 .abar21 > .btn.btn.on[data-sub=Daniel],body[data-style] .appt21 .abar21 > .btn.btn.on[data-sub=Peter]{color:var(--link,#1a5fb4);border-bottom-color:var(--link,#1a5fb4);background:none}
+/* group 2: lists, after a divider */
+body[data-style] .appt21 .abar21 > .btn.btn[data-sub=Uploads],body[data-style] .appt21 .abar21 > .btn.btn[data-sub=Called]{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:6px 8px;color:#6b7682;font-weight:600;box-shadow:none;margin:0 4px}
+body[data-style] .appt21 .abar21 > .btn.btn.on[data-sub=Uploads],body[data-style] .appt21 .abar21 > .btn.btn.on[data-sub=Called]{color:var(--link,#1a5fb4);border-bottom-color:var(--link,#1a5fb4);background:none}
+body[data-style] .appt21 .abar21 > .btn.btn.sep25{margin-left:26px;position:relative}
+.appt21 .abar21 > .btn.sep25::before{content:"";position:absolute;left:-15px;top:8px;bottom:8px;width:1.5px;background:var(--t3,#cfd8d3)}
+.ws25 h3{margin:0 0 4px;font-size:17px}.ws25 .per{margin:12px 0 4px;font-size:13.5px}.ws25 .per b{font-size:14.5px}.ws25 .per .tag{color:#fff;background:var(--t1,#2f5d50);border-radius:9px;padding:1px 8px;font-size:11px;margin-left:6px}
+.ws25 .hrs{font-size:12.5px;color:#6b7682;margin-bottom:5px}
+.modal .box.ws25{width:760px;max-width:96vw}
+.ws25 table.t2{table-layout:fixed;width:100%}.ws25 table.t2 td:first-child,.ws25 table.t2 th:first-child{width:150px}
+/* phone: segmented calendars, text tabs, two equal buttons */
+.pat25{margin:0 0 4px}
+.pat25 .seg25{display:flex;align-items:center;gap:8px;margin:2px 0 6px}
+.pat25 .seg25 .sg{display:flex;flex:1;background:#edf0ee;border-radius:10px;padding:2px}
+.pat25 .seg25 .sg button{flex:1;border:0;background:none;border-radius:8px;padding:6px 0;font:600 13.5px "Segoe UI",Arial,sans-serif;color:#5b6872}
+.pat25 .seg25 .sg button.on{background:#fff;color:#1a5fb4;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.pat25 .seg25 #apAdd{flex:none;border-radius:10px;padding:7px 14px;font-size:13.5px}
+.pat25 .sub25{display:flex;align-items:center;gap:2px;border-bottom:1px solid #dfe5e2;margin:0 0 8px}
+.pat25 .sub25 button{border:0;background:none;padding:7px 8px;font:600 13px "Segoe UI",Arial,sans-serif;color:#6b7682;border-bottom:2px solid transparent;white-space:nowrap}
+.pat25 .sub25 button.on{color:#1a5fb4;border-bottom-color:#1a5fb4}
+.pat25 .sub25 .n25{margin-left:5px}
+.pat25 .acts25{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 8px}
+.pat25 .acts25 button{display:flex;align-items:center;justify-content:center;gap:7px;height:38px;border-radius:10px;border:1px solid #cfd8d3;background:#fff;font:600 13.5px "Segoe UI",Arial,sans-serif;color:#243447}
+.pat25 .acts25 button.pri{border-color:#1a5fb4;color:#1a5fb4}
+/* payroll / tax news cards: about 2/3 of the old height */
+.pay19 .news-g,.taxnews19 .news-g{gap:12px}
+.pay19 .nw{position:relative;padding:11px 14px 10px;gap:3px}
+.pay19 .nw-s{padding-right:46px}
+.pay19 .nw b{font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pay19 .nw-t{font-size:12.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.pay19 .nw-go{position:absolute;right:14px;top:11px;margin:0;font-size:12px}
+@media (max-width:760px){.ws25 table.t2 td:first-child,.ws25 table.t2 th:first-child{width:84px}.ws25 table.t2 td,.ws25 table.t2 th{padding:5px 1px;font-size:11.5px}.ws25 table.t2 td.on{font-size:11.5px}.modal .box.ws25{padding:14px 10px}}

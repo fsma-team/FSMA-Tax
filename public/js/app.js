@@ -133,7 +133,7 @@ function mapUser(u){return {id:u.id,u:u.username,full:u.full_name,n:u.display_na
 function logout(){api("POST","/logout").catch(function(){}).then(function(){showLogin()})}
 function buildShell(){
   if(isPhone()){buildPhoneShell();return}
-  $("#root").innerHTML='<div class="topbar"><div class="inner"><div class="brand">'+BRAND_SVG+'First Source<span>Tax season '+S.season+'</span></div>'+
+  $("#root").innerHTML='<div class="topbar"><div class="inner"><div class="brand">'+BRAND_SVG+'First Source<span>Tax season</span></div>'+
     '<div class="gsearch"><input type="text" id="gq" placeholder="Tìm 4 số cuối SSN hoặc tên khách" autocomplete="off"><button class="btn pri" id="gbtn">Search</button></div>'+
     '<div class="userbox"><div class="welcome" id="welcome"></div><div><a href="#" id="pwLink">Đổi mật khẩu</a> · <a href="#" id="outLink" class="logout">Đăng xuất</a></div></div></div></div>'+
     '<div class="menubar"><div class="nav" id="nav"></div></div><div class="sheets"><div class="in" id="sheets"></div></div><div class="page" id="page"></div><div id="modalHost"></div>';
@@ -717,7 +717,7 @@ function saveSched(){later("sched",function(){api("PUT","/sched",{periods:S.sche
 function saveFees(){later("fees",function(){api("PUT","/fees",{fees:S.fees,tiers:S.feeTiers}).catch(fail)},600)}
 function putSetting(key,value){return api("PUT","/settings/"+key,{value:value}).catch(fail)}
 function pageSettings(){
-  var subs=[["users","Users & quyền"],["tabs","Tab nhân viên"],["appt","Appointment & Blackout"],["sched","Work Schedule"],["fees","Fees"],["sms","Customer messages"],["log","Activity log"],["backup","Backup"]];
+  var subs=[["users","Users & quyền"],["tabs","Tab nhân viên"],["appt","Appointment & Blackout"],["sched","Work Schedule"],["fees","Fees"],["sms","Customer messages"],["log","Activity log"],["backup","Backup"],["dbx","Dropbox"]];
   var h='<div class="page-head"><div><h1>Settings</h1></div></div><div class="card" style="margin-bottom:20px"><h3 style="margin-bottom:6px">Thông báo trên Homepage</h3><input type="text" id="nt" value="'+esc(S.notice)+'" style="width:min(640px,100%)"> <button class="btn pri" id="nsv">Lưu</button></div><div class="sub-tabs">'+subs.map(function(x){return '<button class="btn'+(S.setSub===x[0]?' on':'')+'" data-ss="'+x[0]+'">'+x[1]+'</button>'}).join("")+'</div>';
   if(S.setSub==="users"){
     h+='<div class="wrap"><table class="t2"><tr><th>Username</th><th>Tên đầy đủ</th><th>Tên hiển thị</th><th>Quyền</th><th>Tab hồ sơ</th><th>Trạng thái</th><th></th></tr>'+
@@ -749,6 +749,7 @@ function SETTINGS_REST(){
     h+=''+(S.logLoaded?'<div class="wrap"><table class="t2 log"><tr><th>Thời gian</th><th>Ai</th><th>Tab</th><th>Nội dung</th><th></th></tr>'+
     S.log.map(function(e){return '<tr><td style="white-space:nowrap">'+fmtTs(e.at)+'</td><td>'+esc(e.user)+'</td><td>'+esc(e.tab)+'</td><td>'+(e.kind==="delete"?'<span class="red">Xóa</span> ':'')+esc(e.text.replace(/^Xóa: /,""))+'</td><td>'+(e.kind==="delete"?(e.restored?'<span class="muted small">đã khôi phục</span>':'<button class="btn sm" data-rs="'+e.id+'">Khôi phục</button>'):'')+'</td></tr>'}).join("")+'</table></div>':'<div class="muted">Đang tải…</div>');
   }
+  if(S.setSub==="dbx")h+='<div class="card"><h3 style="margin-bottom:8px">Dropbox (client document uploads)</h3><button class="btn" data-up="test">Test Dropbox</button><div id="dbxres25" class="dbxres25"></div></div>';
   if(S.setSub==="backup")h+='<p>Tải file JSON của tất cả tab nhân viên, hẹn, blackout, settings, lịch làm việc, fees và log (không có mật khẩu). Có tên khách và 4 số SSN: giữ kín. Các năm cũ (Records) đã nằm sẵn trong database, không nằm trong file này.</p><button class="btn pri" id="bkdl">Download backup file</button>';
   return h;
 }

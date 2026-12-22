@@ -738,7 +738,7 @@ function pagePay20() {
   let h = statStrip([[`Paid ${yr} YTD`, usd(Y.w + Y.b), `${yp.length} pay periods`], ['Hours', Math.round(Y.h).toLocaleString(), `${people.size} người`],
     ['Last period', p ? usd((A.rows || []).filter((r) => r.period_id === p.id).reduce((s, r) => s + n0(r.wages) + n0(r.bonus), 0)) : '–', p ? `${md(p.start)} – ${mdy(p.end)}` : ''], ['Bonus', usd(Y.b), '']]);
   h += `<div class="flt20"><div class="card-head"><h2>Pay period</h2><span class="btnrow"><button class="btn small" data-act="pprev">‹</button><b>${p ? md(p.start) + ' – ' + mdy(p.end) : '—'}</b><button class="btn small" data-act="pnext">›</button><button class="btn small primary" id="newPer">+ New period</button></span></div>`;
-  if (!p) return h + '<div class="muted">Chưa có period nào. Bấm <b>+ New period</b>.</div></div>';
+  if (!p) return h + '<div class="muted">Chưa có period nào.</div></div>';
   const list = A.staff.filter((st) => st.active || payRow(p.id, st.id)); const PT = { h: 0, w: 0, b: 0 };
   h += `<table class="t ycmp pp20"><thead><tr><th>Staff</th><th class="right">Rate</th><th class="right">Hours</th><th class="right">Wages</th><th class="right">Bonus</th><th class="right">Total</th><th>Note</th></tr></thead><tbody>
     ${list.map((st) => { const r = payRow(p.id, st.id) || {}; const hh = n0(r.hours), w = n0(r.wages), b = n0(r.bonus); PT.h += hh; PT.w += w; PT.b += b; const ot = Math.max(hh - OT_LIMIT, 0);
@@ -1078,7 +1078,6 @@ openTheme = function () {
   const draw = () => {
     m.innerHTML = `<div class="modal"><div class="box th20 th21"><h3>Theme</h3>
       <div class="pay19"><div class="thgrid">${THEMES.map(([k, n]) => `<button type="button" class="thcard th-${k} ${pick.theme === k ? 'on' : ''}" data-th="${k}"><span class="thprev">${SCENE[k] || ''}</span><b><span class="thic">${TICON[k]}</span>${n}</b></button>`).join('')}</div></div>
-      <h4>Cung hoàng đạo</h4><div class="zdg21">${Object.entries(ZOD21).map(([k, z]) => `<button type="button" class="${pick.zodiac === k ? 'on' : ''}" data-zd="${k}"><b>${z[0]}︎</b><span>${z[1]}</span><small>${z[2]}</small></button>`).join('')}</div>
       <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:12px"><input type="checkbox" id="th20m" ${pick.motion ? 'checked' : ''} style="width:auto"> Animation</label>
       <div class="err" id="thErr"></div><div class="row-end"><button class="btn" id="thC">Hủy</button><button class="btn pri" id="thS">Lưu</button></div></div></div>`;
     m.firstChild.onclick = (e) => { if (e.target === m.firstChild) { m.innerHTML = ''; return; } const b = e.target.closest('[data-th],[data-zd]'); if (!b) return;
