@@ -1,0 +1,25 @@
+# Xóa các backup CŨ CHƯA MÃ HÓA (tên kết thúc .sql.gz, không có .gpg) trong GitHub Actions. Chạy tay 1 lần sau khi backup mã hóa đã chạy OK.
+# Cách chạy: GitHub > Actions > "Delete old unencrypted backups" > Run workflow. Chỉ xóa artifact có tên *.sql.gz, không đụng *.gpg.
+name: Delete old unencrypted backups
+on:
+  workflow_dispatch: {}
+permissions:
+  actions: write
+  contents: read
+jobs:
+  purge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Delete artifacts named *.sql.gz
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          n=0
+          for page in 1 2 3 4 5 6 7 8 9 10; do
+            ids=$(gh api "repos/$REPO/actions/artifacts?per_page=100&page=$page" --jq '.artifacts[] | select(.name | test("\\.sql\\.gz$")) | .id')
+            [ -z "$ids" ] && continue
+            for id in $ids; do gh api -X DELETE "repos/$REPO/actions/artifacts/$id" && n=$((n+1)); done
+          done
+          echo "Đã xóa $n artifact backup chưa mã hóa"
