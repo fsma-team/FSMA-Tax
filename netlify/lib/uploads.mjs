@@ -217,8 +217,8 @@ async function textLink(sql, user, { token, phone, getSettings }) {
   const q = await queueSms(sql, { token, kind: 'upload', ref: 'u@' + Date.now(), phone, body: UPLOAD_SMS(uploadLinkOf(token)), sendAt, by: user.display_name });
   if (!q) return 'off';
   if (q.skipped) return 'skipped';
-  if (!q.due) return 'queued';
-  return (await sendOne(sql, q.id)) || 'queued';
+  if (!q.due) return 'queued@' + q.at;
+  return (await sendOne(sql, q.id)) || ('queued@' + q.at);
 }
 export async function resendLink(user, body, getSettings) {
   const sql = db();

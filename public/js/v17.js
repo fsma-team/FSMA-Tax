@@ -43,15 +43,16 @@ function bindTopProducers(){}
 function afterRender(){}
 
 /* ================= Text messages (Settings > Customer messages) ================= */
-var SMS_EV=[["created","Booking created","Hẹn mới · gửi khi lưu hẹn mới"],["reminder","Booking reminder","Nhắc hẹn · gửi hôm trước"],["updated","Booking updated","Đổi hẹn · gửi khi đổi ngày / giờ"],["cancelled","Booking cancelled","Hủy hẹn · gửi khi xóa hẹn"],["thanks","Thank you + review","Cảm ơn · gửi sau buổi hẹn, xin review Google"]];
+var SMS_EV=[["created","Booking created","Sent when a new booking is saved"],["reminder","Reminder","Sent the day before the appointment"],["updated","Updated booking","Sent when the date / time changes"],["cancelled","Cancel booking","Sent when a booking is deleted"],["thanks","Thank you + review","Sent after the appointment, asks for a Google review"]];
 var SMS_DEF={created:"Your booking at {{ business }} is scheduled for {{ date }} at {{ hour }}. Manage it at {{ link }}. Reply STOP to opt out.",updated:"Your booking at {{ business }} was updated: {{ link }}",cancelled:"Your {{ business }} booking was cancelled. Hope to see you another day.",reminder:"Just a reminder that your {{ business }} booking is on {{ date }} at {{ hour }}. Manage it at {{ link }}",thanks:"Thank you for choosing {{ business }}, {{ name }}! If we served you well, a quick review means a lot to us: {{ review }}"};
 var SMS_VARS=["business","date","hour","link","name","preparer","review"];
 function smsConf(){var v=S.sms||{},o={on:!!v.on,from:v.from||"01-15",to:v.to||"04-15",quiet:v.quiet||["08:00","21:00"],business:v.business||"First Source",phone:v.phone||"714-640-6654",email:v.email||"contact@fsma.team",address:v.address||"9741 Bolsa Avenue Suite 217, Westminster CA 92683",review:v.review||"",bring:v.bring==null?"Photo ID, Social Security cards, W-2 / 1099 forms, last year's tax return.":v.bring};
   SMS_EV.forEach(function(e){var x=v[e[0]]||{};o[e[0]]={on:x.on!==false,text:x.text||SMS_DEF[e[0]]};if(e[0]==="reminder")o.reminder.at=x.at||"10:00";if(e[0]==="thanks")o.thanks.after=x.after||1440});return o}
 function smsOn(){return !!(S.sms&&S.sms.on)}
 function smsStatusLine(){var c=smsConf();return c.on?'Text cho khách: BẬT ('+c.from.replace("-","/")+' – '+c.to.replace("-","/")+')':'Text cho khách: tắt · Admin bật ở Settings &gt; Customer messages'}
-function smsToast(r,w){w=w||"Đã lưu";if(r==="sent")toast(w+" · đã text cho khách");else if(r==="demo")toast(w+" · text (demo, chưa nối Twilio)");else if(r==="queued")toast(w+" · text sẽ gửi lúc 8:00 sáng");else if(r==="failed")toast(w+" · gửi text bị lỗi (xem Settings > Customer messages)",true);else if(r==="skipped")toast(w+" · không text được: số điện thoại không đúng",true);else if(w!=="Đã lưu")toast(w)}
-var SMS_KIND={created:"Hẹn mới",updated:"Đổi hẹn",cancelled:"Hủy hẹn",reminder:"Nhắc hẹn",thanks:"Cảm ơn + review",upload:"Link upload",test:"Gửi thử"};
+function smsAtTxt(iso){try{var d=new Date(iso),z={timeZone:"America/Los_Angeles"},day=d.toLocaleDateString("en-CA",z),td=new Date().toLocaleDateString("en-CA",z);return d.toLocaleTimeString("en-US",{timeZone:"America/Los_Angeles",hour:"numeric",minute:"2-digit"})+(day===td?" hôm nay":" ngày "+day.slice(5,7)+"/"+day.slice(8,10))+" (giờ LA)"}catch(e){return "giờ cho phép"}}
+function smsToast(r,w){w=w||"Đã lưu";if(r==="sent")toast(w+" · đã text cho khách");else if(r==="demo")toast(w+" · text (demo, chưa nối Twilio)");else if(r&&r.indexOf("queued")===0)toast(w+" · text sẽ được gửi lúc "+smsAtTxt(r.split("@")[1]));else if(r==="failed")toast(w+" · gửi text bị lỗi (xem Settings > Customer messages)",true);else if(r==="skipped")toast(w+" · không text được: số điện thoại không đúng",true);else if(w!=="Đã lưu")toast(w)}
+var SMS_KIND={created:"Booking created",updated:"Updated booking",cancelled:"Cancel booking",reminder:"Reminder",thanks:"Thank you",upload:"Upload link",test:"Test"};
 var SMS_ST={sent:"✓",demo:"✓ demo",queued:"chờ",sending:"đang gửi",failed:"✗ lỗi",skipped:"✗ bỏ qua"};
 function loadSmsHist(tk){api("GET","/sms/log?token="+encodeURIComponent(tk)).then(function(l){var h=$("#bsmsh");if(!h)return;
   h.innerHTML=l.length?l.map(function(x){return '<span class="'+(x.status==="failed"||x.status==="skipped"?'red':'')+'">'+(SMS_ST[x.status]||x.status)+' '+SMS_KIND[x.kind]+' '+fmtTs(x.at)+(x.error?' ('+esc(x.error)+')':'')+'</span>'}).join(" · "):'<span class="muted">Chưa gửi text nào cho hẹn này</span>'}).catch(function(){})}
@@ -77,7 +78,7 @@ function smsSettings(){
   var h='<div class="smsset">';
   h+='<div class="sset"><div class="k"><b>Trạng thái</b><span>Bật / tắt toàn bộ</span></div><div><label class="chk"><input type="checkbox" data-sm="on"'+(c.on?' checked':'')+'> Gửi text cho khách</label>'+
     '<div class="srow">Chỉ gửi từ <input type="text" data-sm="from" value="'+esc(c.from.replace("-","/"))+'" maxlength="5" style="width:58px"> đến <input type="text" data-sm="to" value="'+esc(c.to.replace("-","/"))+'" maxlength="5" style="width:58px"> </div>'+
-    '<div class="srow">Không gửi từ <input type="time" data-sm="q1" value="'+c.quiet[1]+'"> tới <input type="time" data-sm="q0" value="'+c.quiet[0]+'"> </div>'+
+    '<div class="srow"><label class="chk"><input type="checkbox" data-sm="qon"'+(c.quietOn!==false?' checked':'')+'> Có giờ không gửi</label> <span data-qt style="'+(c.quietOn!==false?'':'display:none')+'">từ <input type="time" data-sm="q1" value="'+c.quiet[1]+'"> tới <input type="time" data-sm="q0" value="'+c.quiet[0]+'"></span></div>'+
     '<div class="srow muted">'+(L.loading?'Đang tải…':(L.demo?'<span class="pill r">Chưa nối Twilio: tin chỉ ghi "demo", không gửi thật</span>':'<span class="pill g">Twilio đã nối</span>')+(L.counts?' · Tháng này '+L.counts.month+' tin · tổng '+L.counts.total+' tin':''))+'</div></div></div>';
   h+='<div class="sset"><div class="k"><b>Trang khách</b><span>Link {{ link }} mở trang này</span></div><div class="sgrid">'+
     [["business","Tên"],["phone","Phone"],["email","Email"],["address","Địa chỉ"],["review","Google review link"]].map(function(x){return '<label>'+x[1]+'<input type="text" data-sm="'+x[0]+'" value="'+esc(c[x[0]])+'"></label>'}).join("")+'</div></div>';
@@ -105,7 +106,7 @@ function bindSmsSettings(){
     if(!f)return;var a=f.split(".");
     if(a[1]==="on"){c[a[0]].on=el.checked}else if(f==="on")c.on=el.checked;
     else if(f==="from"||f==="to"){var v=md2(el.value);if(!v){toast("Gõ mm/dd, ví dụ 02/01",true);el.value=c[f].replace("-","/");return}c[f]=v}
-    else if(f==="q0")c.quiet[0]=el.value;else if(f==="q1")c.quiet[1]=el.value;
+    else if(f==="qon"){c.quietOn=el.checked;var qt=$("[data-qt]");if(qt)qt.style.display=el.checked?"":"none"}else if(f==="q0")c.quiet[0]=el.value;else if(f==="q1")c.quiet[1]=el.value;
     else if(a[1]==="at"){c.reminder.at=el.value||"10:00"} // v24
     else if(a[1]==="after"){c[a[0]].after=Math.min(168,Math.max(1,+el.value||24))*60}
     else if(a.length===1)c[f]=el.value;

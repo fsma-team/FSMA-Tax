@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { env, HttpError } from './core.mjs';
 
 export const SMS_DEFAULT = {
-  on: false, from: '01-15', to: '04-15', quiet: ['08:00', '21:00'],
+  on: false, from: '01-15', to: '04-15', quiet: ['08:00', '21:00'], quietOn: true,
   business: 'First Source', phone: '714-640-6654', email: 'contact@fsma.team',
   address: '9741 Bolsa Avenue Suite 217, Westminster CA 92683',
   review: 'https://g.page/r/CcQO4fFeyN8OEAI/review', // v24 default · v23: Google review link used by {{ review }} in the thank-you text
@@ -33,6 +33,7 @@ export function checkSms(v) {
   const o = {
     on: !!v.on,
     from: MMDD.test(v.from) ? v.from : '01-15', to: MMDD.test(v.to) ? v.to : '04-15',
+    quietOn: v.quietOn !== false, // v25.6: untick = texts may go out at any hour
     quiet: Array.isArray(v.quiet) && HHMM.test(v.quiet[0]) && HHMM.test(v.quiet[1]) ? [v.quiet[0], v.quiet[1]] : ['08:00', '21:00'],
     business: S(v.business, 60) || 'First Source', phone: S(v.phone, 30), email: S(v.email, 80), address: S(v.address, 160), review: S(v.review, 300).trim(), bring: S(v.bring, 400),
   };
@@ -77,12 +78,16 @@ export function linkData(b) {
   return { name: shortName(b.client), client: b.client, phone: b.phone, email: b.email || '', day: b.day, slot: b.slot, cal: b.cal, with: withName, files: b.files };
 }
 
+// v25.5: allowed-sending window [a, b) in LA time; may cross midnight (e.g. 23:05 -> 23:00 = everything except 23:00-23:05)
+export const inWindow = (t, a, b) => (a <= b ? t >= a && t < b : t >= a || t < b);
+export const canSendNow = (cfg, t) => cfg.quietOn === false || inWindow(t, cfg.quiet[0], cfg.quiet[1]);
+
 // ---------- sending ----------
 // when may a message created now be sent: now, or at the start of the next allowed window (LA time)
 export async function sendAtFor(sql, cfg) {
   const n = laNow();
   const [a, b] = cfg.quiet;
-  if (n.time >= a && n.time < b) return null;
+  if (canSendNow(cfg, n.time)) return null;
   const day = n.time < a ? n.date : new Date(Date.parse(n.date + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10);
   const [{ t }] = await sql`select ((${day}::date + ${a}::time) at time zone 'America/Los_Angeles') as t`;
   return t;
@@ -96,8 +101,8 @@ export async function queueSms(sql, { token, kind, ref = '', phone, body, sendAt
   }
   const rows = await sql`insert into sms_log (token, kind, ref, to_phone, body, send_at, created_by)
     values (${token}, ${kind}, ${ref}, ${to}, ${body}, ${sendAt || sql`now()`}, ${by})
-    on conflict do nothing returning id, send_at <= now() as due`;
-  return rows[0] ? { id: rows[0].id, due: rows[0].due } : null;
+    on conflict do nothing returning id, send_at <= now() as due, send_at as at`;
+  return rows[0] ? { id: rows[0].id, due: rows[0].due, at: new Date(rows[0].at).toISOString() } : null;
 }
 
 async function twilio(to, body) {
@@ -124,6 +129,15 @@ async function twilio(to, body) {
 export async function sendOne(sql, id) {
   const [m] = await sql`update sms_log set status='sending', tries=tries+1 where id=${id} and status in ('queued','failed') and send_at <= now() returning *`;
   if (!m) return null;
+  // v25.6: never text about a booking that no longer exists, and never text "cancelled" to someone who never heard about it
+  if (m.token && ['created', 'updated', 'reminder', 'thanks'].includes(m.kind)) {
+    const [x] = await sql`select 1 as y from bookings where token = ${m.token} limit 1`;
+    if (!x) { await sql`update sms_log set status='skipped', error='Hẹn đã xóa' where id=${id}`; return 'off'; }
+  }
+  if (m.token && m.kind === 'cancelled') {
+    const [x] = await sql`select 1 as y from sms_log where token = ${m.token} and kind in ('created','updated','reminder') and status in ('sent','demo') limit 1`;
+    if (!x) { await sql`update sms_log set status='skipped', error='Khách chưa nhận tin nào trước đó' where id=${id}`; return 'off'; }
+  }
   const r = await twilio(m.to_phone, m.body);
   if (r.demo) { await sql`update sms_log set status='demo', sent_at=now() where id=${id}`; return 'demo'; }
   if (r.id) { await sql`update sms_log set status='sent', sent_at=now(), provider_id=${r.id}, error=null where id=${id}`; return 'sent'; }
@@ -139,8 +153,9 @@ export async function runQueue(sql, settings) {
   const out = { reminders: 0, sent: 0 };
   const n = laNow();
   // v24: one reminder, the day before the appointment, from `at` o'clock (not "N hours before")
-  const at = cfg.reminder.at > cfg.quiet[0] ? cfg.reminder.at : cfg.quiet[0];
-  if (cfg.on && cfg.reminder.on && inSeason(cfg, n.date) && n.time >= at && n.time < cfg.quiet[1]) {
+  const wrap25 = cfg.quiet[0] > cfg.quiet[1];
+  const at = (wrap25 || cfg.quietOn === false) ? cfg.reminder.at : (cfg.reminder.at > cfg.quiet[0] ? cfg.reminder.at : cfg.quiet[0]);
+  if (cfg.on && cfg.reminder.on && inSeason(cfg, n.date) && n.time >= at && canSendNow(cfg, n.time)) {
     const tomorrow = new Date(Date.parse(n.date + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10);
     const due = await sql`select b.* from bookings b
       where b.sms and b.token is not null and b.day = ${tomorrow}
@@ -170,4 +185,15 @@ export async function runQueue(sql, settings) {
   const ids = await sql`select id from sms_log where status in ('queued') and send_at <= now() and created_at > now() - interval '2 days' order by id limit 25`;
   for (const { id } of ids) { if (await sendOne(sql, id)) out.sent++; }
   return out;
+}
+
+// v25.6: a booking was deleted / cancelled: drop its texts that are still waiting
+export async function dropQueued(sql, token) {
+  if (!token) return;
+  await sql`update sms_log set status='skipped', error='Hẹn đã xóa trước khi gửi' where token=${token} and status='queued' and kind in ('created','updated','reminder','thanks')`;
+}
+// "has this client been told anything about this booking yet?"
+export async function wasTexted(sql, token) {
+  const [x] = await sql`select 1 as y from sms_log where token=${token} and kind in ('created','updated','reminder') and status in ('sent','demo') limit 1`;
+  return !!x;
 }

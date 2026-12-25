@@ -17,7 +17,7 @@ import * as MFA from '../lib/mfa.mjs';
 import * as TH from '../lib/throttle.mjs'; // v24.2
 import crypto from 'node:crypto';
 import { SCHEMA_V242 } from '../lib/schema242.mjs'; // v24.2
-import { smsCfg, checkSms, fill, fmtDay, fmtHour, linkOf, linkData, newBookToken, laNow, inSeason, queueSms, sendOne, sendAtFor, shortName, siteUrl, fmtPhone } from '../lib/sms.mjs';
+import { dropQueued, wasTexted, smsCfg, checkSms, fill, fmtDay, fmtHour, linkOf, linkData, newBookToken, laNow, inSeason, queueSms, sendOne, sendAtFor, shortName, siteUrl, fmtPhone } from '../lib/sms.mjs';
 
 const STATUS = ['', 'E-file', 'Accepted', 'Rejected', 'Hold', 'Paper Mailed', 'Refund'];
 const METHODS = ['Cash', 'Check', 'Zelle', 'Venmo'];
@@ -633,6 +633,11 @@ async function linkUpsert(sql, b, status) {
 }
 async function bookingSms(sql, user, kind, b) {
   if (!b.token) return 'off';
+  if (kind === 'cancelled' && !(await wasTexted(sql, b.token))) return 'off'; // v25.6: client never got a text about this booking -> no "cancelled" text
+  if (kind === 'created' || kind === 'updated') { // v25.6: older texts of this booking still waiting are outdated; keep "created" wording if the client was never told
+    const old = await sql`update sms_log set status='skipped', error='Có tin mới hơn' where token=${b.token} and status='queued' and kind in ('created','updated') returning kind`;
+    if (old.some((o) => o.kind === 'created')) kind = 'created';
+  }
   const st = await getSettings(sql);
   const cfg = smsCfg(st);
   if (!cfg.on || !cfg[kind]?.on || b.sms === false) return 'off';
@@ -644,8 +649,8 @@ async function bookingSms(sql, user, kind, b) {
   const q = await queueSms(sql, { token: b.token, kind, phone: b.phone, body, sendAt, by: user.display_name });
   if (!q) return 'off';
   if (q.skipped) return 'skipped';
-  if (!q.due) return 'queued';
-  return (await sendOne(sql, q.id)) || 'queued';
+  if (!q.due) return 'queued@' + q.at;
+  return (await sendOne(sql, q.id)) || ('queued@' + q.at);
 }
 // v25: staff pressed "Resend text" (or "Text booking link to new number"): sends even if that text is switched off or out of season; quiet hours still apply
 async function forceSms(sql, user, kind, b) {
@@ -655,8 +660,8 @@ async function forceSms(sql, user, kind, b) {
   const q = await queueSms(sql, { token: b.token, kind, ref: 'again@' + Date.now(), phone: b.phone, body, sendAt: await sendAtFor(sql, cfg), by: user.display_name });
   if (!q) return 'off';
   if (q.skipped) return 'skipped';
-  if (!q.due) return 'queued';
-  return (await sendOne(sql, q.id)) || 'queued';
+  if (!q.due) return 'queued@' + q.at;
+  return (await sendOne(sql, q.id)) || ('queued@' + q.at);
 }
 async function listBookings(url) {
   const from = isoDate(url.searchParams.get('from')), to = isoDate(url.searchParams.get('to'));
@@ -737,6 +742,7 @@ async function deleteBooking(user, url) {
   let smsRes = 'off';
   if (b && b.token) {
     try {
+      await dropQueued(sql, b.token);
       await linkUpsert(sql, b, 'cancelled');
       if (url.searchParams.get('sms') !== '0') smsRes = await bookingSms(sql, user, 'cancelled', b);
     } catch (e) { console.error('sms', e); smsRes = 'failed'; }
