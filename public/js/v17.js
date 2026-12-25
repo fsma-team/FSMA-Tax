@@ -46,7 +46,7 @@ function afterRender(){}
 var SMS_EV=[["created","Booking created","Sent when a new booking is saved"],["reminder","Reminder","Sent the day before the appointment"],["updated","Updated booking","Sent when the date / time changes"],["cancelled","Cancel booking","Sent when a booking is deleted"],["thanks","Thank you + review","Sent after the appointment, asks for a Google review"]];
 var SMS_DEF={created:"Your booking at {{ business }} is scheduled for {{ date }} at {{ hour }}. Manage it at {{ link }}. Reply STOP to opt out.",updated:"Your booking at {{ business }} was updated: {{ link }}",cancelled:"Your {{ business }} booking was cancelled. Hope to see you another day.",reminder:"Just a reminder that your {{ business }} booking is on {{ date }} at {{ hour }}. Manage it at {{ link }}",thanks:"Thank you for choosing {{ business }}, {{ name }}! If we served you well, a quick review means a lot to us: {{ review }}"};
 var SMS_VARS=["business","date","hour","link","name","preparer","review"];
-function smsConf(){var v=S.sms||{},o={on:!!v.on,from:v.from||"01-15",to:v.to||"04-15",quiet:v.quiet||["08:00","21:00"],business:v.business||"First Source",phone:v.phone||"714-640-6654",email:v.email||"contact@fsma.team",address:v.address||"9741 Bolsa Avenue Suite 217, Westminster CA 92683",review:v.review||"",bring:v.bring==null?"Photo ID, Social Security cards, W-2 / 1099 forms, last year's tax return.":v.bring};
+function smsConf(){var v=S.sms||{},o={on:!!v.on,from:v.from||"01-15",to:v.to||"04-15",quiet:v.quiet||["08:00","21:00"],quietOn:v.quietOn!==false,business:v.business||"First Source",phone:v.phone||"714-640-6654",email:v.email||"contact@fsma.team",address:v.address||"9741 Bolsa Avenue Suite 217, Westminster CA 92683",review:v.review||"",bring:v.bring==null?"Photo ID, Social Security cards, W-2 / 1099 forms, last year's tax return.":v.bring};
   SMS_EV.forEach(function(e){var x=v[e[0]]||{};o[e[0]]={on:x.on!==false,text:x.text||SMS_DEF[e[0]]};if(e[0]==="reminder")o.reminder.at=x.at||"10:00";if(e[0]==="thanks")o.thanks.after=x.after||1440});return o}
 function smsOn(){return !!(S.sms&&S.sms.on)}
 function smsStatusLine(){var c=smsConf();return c.on?'Text cho khách: BẬT ('+c.from.replace("-","/")+' – '+c.to.replace("-","/")+')':'Text cho khách: tắt · Admin bật ở Settings &gt; Customer messages'}
@@ -92,7 +92,8 @@ function smsSettings(){
       '<div class="pv" data-pv="'+k+'">'+esc(smsPreview(x.text,c))+'</div></div></div>'});
   h+='<div class="srow"><button class="btn pri" id="smsSave">Lưu cài đặt tin nhắn</button><span class="muted small" id="smsDirty"></span></div>';
   h+='<div class="sset"><div class="k"><b>Gửi thử</b><span>Tới số của bạn</span></div><div class="srow"><input type="text" id="stPh" placeholder="714-000-0000" style="width:140px"><select id="stK">'+SMS_EV.map(function(e){return '<option value="'+e[0]+'">'+e[1]+'</option>'}).join("")+'</select><button class="btn" id="stGo">Gửi thử</button><span id="stRes" class="small"></span></div></div>';
-  h+='<h3 style="margin:18px 0 6px">Tin đã gửi</h3>'+(L.rows&&L.rows.length?'<div class="wrap"><table class="t2 acct"><tr><th>Lúc</th><th>Loại</th><th>Khách</th><th>Số</th><th>Trạng thái</th><th>Ai</th><th>Nội dung</th></tr>'+L.rows.map(function(r){return '<tr><td>'+fmtTs(r.at)+'</td><td>'+SMS_KIND[r.kind]+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.to)+'</td><td class="'+(r.status==="failed"||r.status==="skipped"?'red':'')+'">'+(SMS_ST[r.status]||r.status)+(r.error?' <span class="small">'+esc(r.error)+'</span>':'')+'</td><td>'+esc(r.by||"")+'</td><td class="small" style="white-space:normal;min-width:260px">'+esc(r.body)+'</td></tr>'}).join("")+'</table></div>':'<div class="muted">'+(L.loading?'Đang tải…':'Chưa có tin nào.')+'</div>');
+  S.smsSel=S.smsSel||{};var nSel=Object.keys(S.smsSel).length;
+  h+='<h3 style="margin:18px 0 6px">Tin đã gửi</h3>'+(L.rows&&L.rows.length?'<div class="srow smsact"><button class="btn sm" data-sact="cancel"'+(nSel?'':' disabled')+'>Cancel waiting texts<span class="cn"></span></button><button class="btn sm" data-sact="del"'+(nSel?'':' disabled')+'>Delete from history<span class="cn"></span></button><span class="muted small" id="selTxt">'+(nSel?nSel+' selected':'Tick the rows you want')+'</span></div><div class="wrap"><table class="t2 acct smslog"><tr><th><input type="checkbox" data-slall title="Select all"></th><th>Lúc</th><th>Loại</th><th>Khách</th><th>Số</th><th>Trạng thái</th><th>Ai</th><th>Nội dung</th></tr>'+L.rows.map(function(r){var wait=r.status==="queued"||r.status==="failed";return '<tr><td><input type="checkbox" data-sl="'+r.id+'"'+(S.smsSel[r.id]?' checked':'')+'></td><td>'+String(fmtTs(r.at)).replace(', ','<br>')+'</td><td>'+(SMS_KIND[r.kind]||r.kind)+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.to)+'</td><td class="st'+(r.status==="failed"||r.status==="skipped"?' red':'')+'">'+'<span class="nw">'+(SMS_ST[r.status]||r.status)+'</span>'+(wait?' <a href="#" class="small" data-one="'+r.id+'">Cancel</a>':'')+(r.error?'<div class="small">'+esc(r.error)+'</div>':'')+'</td><td>'+esc(r.by||"")+'</td><td class="small bd">'+esc(r.body)+'</td></tr>'}).join("")+'</table></div>':'<div class="muted">'+(L.loading?'Đang tải…':'Chưa có tin nào.')+'</div>');
   return h+'</div>';
 }
 function bindSmsSettings(){
@@ -102,7 +103,10 @@ function bindSmsSettings(){
   var upd=function(k){var x=c[k],sg=smsSegs(x.text),n=$('[data-cnt="'+k+'"]');if(n)n.textContent=sg.n+' ký tự · '+sg.seg+' tin'+(sg.uni?' · có dấu: tốn hơn':'');var p=$('[data-pv="'+k+'"]');if(p)p.textContent=smsPreview(x.text,c)};
   box.oninput=function(e){var el=e.target,f=el.getAttribute("data-sm");if(!f)return;var a=f.split(".");
     if(a[1]==="text"){c[a[0]].text=el.value;upd(a[0])}dirty()};
+  var selUi=function(){var n=Object.keys(S.smsSel||{}).length;$$("[data-sact]").forEach(function(b){b.disabled=!n;b.querySelector(".cn").textContent=n?" ("+n+")":""});var t=$("#selTxt");if(t)t.textContent=n?n+" selected":"Tick the rows you want"};
   box.onchange=function(e){var el=e.target,f=el.getAttribute("data-sm");
+    if(el.hasAttribute("data-sl")){var id=el.getAttribute("data-sl");if(el.checked)S.smsSel[id]=1;else delete S.smsSel[id];selUi();return}
+    if(el.hasAttribute("data-slall")){$$("[data-sl]").forEach(function(c){c.checked=el.checked;var id=c.getAttribute("data-sl");if(el.checked)S.smsSel[id]=1;else delete S.smsSel[id]});selUi();return}
     if(!f)return;var a=f.split(".");
     if(a[1]==="on"){c[a[0]].on=el.checked}else if(f==="on")c.on=el.checked;
     else if(f==="from"||f==="to"){var v=md2(el.value);if(!v){toast("Gõ mm/dd, ví dụ 02/01",true);el.value=c[f].replace("-","/");return}c[f]=v}
@@ -111,7 +115,13 @@ function bindSmsSettings(){
     else if(a[1]==="after"){c[a[0]].after=Math.min(168,Math.max(1,+el.value||24))*60}
     else if(a.length===1)c[f]=el.value;
     SMS_EV.forEach(function(x){upd(x[0])});dirty()};
-  box.onclick=function(e){var b=e.target.closest("button");if(!b)return;
+  var smsDo=function(path,ids,msg){api("POST",path,{ids:ids}).then(function(d){toast(msg+" ("+d.n+")");S.smsSel={};S.smsLog=null;render()}).catch(fail)};
+  box.onclick=function(e){var one=e.target.closest("[data-one]");if(one){e.preventDefault();smsDo("/sms/cancel",[+one.getAttribute("data-one")],"Đã hủy tin chờ");return}
+    var b=e.target.closest("button");if(!b)return;
+    if(b.hasAttribute("data-sact")){var ids=Object.keys(S.smsSel||{}).map(Number);if(!ids.length)return;
+      if(b.getAttribute("data-sact")==="cancel"){smsDo("/sms/cancel",ids,"Đã hủy tin chờ");return}
+      if(b.getAttribute("data-arm")){smsDo("/sms/delete",ids,"Đã xóa khỏi lịch sử");return}
+      var lab=b.innerHTML;b.setAttribute("data-arm","1");b.innerHTML="Click again to delete "+ids.length;setTimeout(function(){if(b.isConnected){b.removeAttribute("data-arm");b.innerHTML=lab}},4000);return}
     if(b.hasAttribute("data-ins")){var k=b.getAttribute("data-ins"),ta=$('[data-sm="'+k+'.text"]'),v="{{ "+b.getAttribute("data-v")+" }}",s0=ta.selectionStart||ta.value.length;ta.value=ta.value.slice(0,s0)+v+ta.value.slice(ta.selectionEnd||s0);c[k].text=ta.value;ta.focus();ta.setSelectionRange(s0+v.length,s0+v.length);upd(k);dirty()}
     if(b.hasAttribute("data-rst")){var k2=b.getAttribute("data-rst");c[k2].text=SMS_DEF[k2];$('[data-sm="'+k2+'.text"]').value=SMS_DEF[k2];upd(k2);dirty()}
     if(b.id==="smsSave"){api("PUT","/settings/sms",{value:c}).then(function(d){S.sms=d.value;S.smsDraft=null;toast("Đã lưu cài đặt tin nhắn");render()}).catch(fail)}

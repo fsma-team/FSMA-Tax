@@ -761,6 +761,22 @@ async function smsLog(user, url) {
       count(*) filter (where status in ('sent','demo'))::int as total from sms_log`;
   return { counts: cnt, demo: !env('TWILIO_SID'), rows: rows.map((r) => ({ id: Number(r.id), kind: r.kind, to: r.to_phone.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '$1-$2-$3'), name: r.cname || '', body: r.body, status: r.status, error: r.error, at: r.sent_at || r.send_at, by: r.created_by })) };
 }
+// v25.7: admin cancels waiting texts / deletes history rows (several at once)
+const smsIds = (body) => [...new Set((Array.isArray(body?.ids) ? body.ids : []).map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 300);
+async function smsCancel(user, body) {
+  requireAdmin(user);
+  const ids = smsIds(body);
+  if (!ids.length) throw new HttpError(400, 'Chưa chọn tin nào');
+  const r = await db()`update sms_log set status='skipped', error='Đã hủy' where id = any(${ids}) and status in ('queued','failed') returning id`;
+  return { ok: true, n: r.length };
+}
+async function smsDelete(user, body) {
+  requireAdmin(user);
+  const ids = smsIds(body);
+  if (!ids.length) throw new HttpError(400, 'Chưa chọn tin nào');
+  const r = await db()`delete from sms_log where id = any(${ids}) and status <> 'sending' returning id`;
+  return { ok: true, n: r.length };
+}
 async function smsTest(user, body) {
   requireAdmin(user);
   const sql = db();
@@ -1214,6 +1230,8 @@ const routes = [
   ['DELETE', '/bookings', (x) => deleteBooking(x.user, x.url)],
   ['GET', '/sms/log', (x) => smsLog(x.user, x.url)],
   ['POST', '/sms/test', (x) => smsTest(x.user, x.body)],
+  ['POST', '/sms/cancel', (x) => smsCancel(x.user, x.body)],
+  ['POST', '/sms/delete', (x) => smsDelete(x.user, x.body)],
   ['PUT', '/cash/lock', async (x) => { requireAdmin(x.user); return lockDay(x.user, x.body); }],
   ['DELETE', '/cash/lock', async (x) => { requireAdmin(x.user); const d = isoDate(x.url.searchParams.get('day')); if (!d) throw new HttpError(400, 'Bad day'); await db()`delete from cash_locks where day=${d}`; return { ok: true }; }],
   ['PUT', '/sched', (x) => putSched(x.user, x.body)],

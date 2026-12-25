@@ -147,3 +147,10 @@ body[data-style] .appt21 .abar21 > .btn.btn.sep25{margin-left:26px;position:rela
 .pay19 .nw-t{font-size:12.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .pay19 .nw-go{position:absolute;right:14px;top:11px;margin:0;font-size:12px}
 @media (max-width:760px){.ws25 table.t2 td:first-child,.ws25 table.t2 th:first-child{width:84px}.ws25 table.t2 td,.ws25 table.t2 th{padding:5px 1px;font-size:11.5px}.ws25 table.t2 td.on{font-size:11.5px}.modal .box.ws25{padding:14px 10px}}
+/* v25.7: text history table fits the page; selection bar */
+.smsset .wrap{overflow-x:auto}
+.smsset table.smslog{width:100%}
+.smsset table.smslog td.bd{white-space:normal;min-width:200px;max-width:340px}
+.smsset table.smslog td.st{white-space:normal;min-width:150px;max-width:210px;vertical-align:top}.smsset table.smslog td{vertical-align:top;padding-top:6px;padding-bottom:6px;height:auto}
+.smsset .smsact{display:flex;gap:8px;align-items:center;margin:0 0 6px}
+.smsset table.smslog td.st{min-width:150px}.smsset table.smslog td.st .nw{white-space:nowrap}
